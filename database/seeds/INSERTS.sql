@@ -1,0 +1,1 @@
+Aqui vamos a poner las consultas para insertar datos a la base de datos 
