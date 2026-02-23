@@ -2,10 +2,10 @@ optometria-inventario/
 ├── public/                  # Único directorio expuesto al servidor web
 │   ├── index.php
 │   ├── assets/
-│   │   ├── css/
-│   │   ├── js/
-│   │   └── img/
-│   └── .htaccess
+│       ├── css/
+│       ├── js/
+│       └── img/
+│   
 │
 ├── src/                     # Lógica de aplicación (fuera del webroot)
 │   ├── Controllers/         # Manejo de peticiones HTTP
