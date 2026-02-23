@@ -1,0 +1,31 @@
+body {
+    background-color: #f4f6f9;
+}
+
+.card img {
+    height: 200px;
+    object-fit: cover;
+}
+
+.alert-mantenimiento {
+    font-weight: 600;
+}
+
+.card-img-top {
+    height: 300px;       /* Todas las imágenes mismo alto */
+    object-fit: cover;   /* Recorta sin deformar */
+}
+
+.card {
+    height: 100%;
+}
+
+.card-body {
+    display: flex;
+    flex-direction: column;
+}
+
+.contenido {
+    margin-top: auto;
+    margin-bottom: auto;
+}
