@@ -87,7 +87,7 @@ body{
     background:white;
     margin:120px auto 40px auto;
     padding:25px;
-    width:92%;
+    width:95%;
     max-width:1100px;
     border-radius:14px;
     box-shadow:0 10px 25px rgba(0,0,0,.12);
@@ -135,6 +135,10 @@ td textarea:focus{
     outline:none;
     border-color:#3f9c63;
     box-shadow:0 0 0 2px rgba(63,156,99,.2);
+}
+
+input[type='checkbox']:checked {
+    accent-color: #3f9c63;
 }
 
 /* Required star */
