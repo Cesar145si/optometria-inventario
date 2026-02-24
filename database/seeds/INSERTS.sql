@@ -1,1 +1,3 @@
-Aqui vamos a poner las consultas para insertar datos a la base de datos 
+Aqui vamos a poner las consultas para insertar datos a la base de datos
+OJO NO QUIERAN AQUI PONER UNA CONSULTA PARA SACAR DATOS DE LA BASE DE DATOS 
+ESTO ES EXCLUSIVO PARA PONER DATOS EN LA BASE DE DATOS  
