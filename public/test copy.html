@@ -7,6 +7,23 @@
             Agregar Armazón
         </title>
         <link href="assets/css/style.css" rel="stylesheet">
+        <script>
+function showReason(checked) {
+    if (checked) {
+        let reason = document.getElementById("reason");
+        reason.required = true;
+        reason.disabled = false;
+        reason.hidden = false;
+        reason.style = "resize:none; height:45px; width:95%";
+    } else {
+        let reason = document.getElementById("reason");
+        reason.required = false;
+        reason.disabled = true;
+        reason.hidden = true;
+        reason.style = "resize:none; height:0px; width:95%;";
+    }
+}
+        </script>
     </head>
     <body>
         <div class="menu-header" style="padding: 10px; top:0%; left:0%; width:100%; position:fixed">
@@ -46,7 +63,10 @@
                         <td><textarea name=material placeholder="Material" style="resize:none; height:50px; width:95%" required></textarea></td>
                         <td><textarea name=modelo placeholder="Modelo" style="resize:none; height:50px; width:95%" required></textarea></td>
                         <td><textarea name=proveedor placeholder="Proveedor" style="resize:none; height:50px; width:95%"></textarea></td>
-                        <td><input type="checkbox" name=garantia></td>
+                        <td>
+                            <input type="checkbox" name=garantia id="garantiaBox" onclick="showReason(checked)">
+                            <textarea name="reason" placeholder="Motivo por garantia" style="resize:none; height:0px; width:95%" hidden disabled id=reason required></textarea>
+                        </td>
                     </tr>
                 </table>
                 <br>
