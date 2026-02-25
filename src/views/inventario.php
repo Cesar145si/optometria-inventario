@@ -19,8 +19,8 @@ $armazones = $stmt->fetchAll();
 <head>
 <meta charset="UTF-8">
 <title>Sistema de Inventario - Óptica</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+<link rel="stylesheet" href="/optistock//public/assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="/optistock//public/assets/css/bootstrap-icons.css">
 </head>
 <body class="bg-light">
 
@@ -29,7 +29,7 @@ $armazones = $stmt->fetchAll();
 
     <!-- LOGO + TITULO -->
     <div class="d-flex align-items-center">
-      <img src="../../public/assets/img/Logo.jpeg"
+      <img src="/optistock/public/assets/img/Logo.jpeg"
            alt="Logo UAL"
            class="img-fluid me-3"
            style="max-height:50px;">
@@ -118,6 +118,6 @@ $armazones = $stmt->fetchAll();
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/optistock/public/assets/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
