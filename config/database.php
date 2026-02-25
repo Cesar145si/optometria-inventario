@@ -1,10 +1,26 @@
-
 <?php
 define('DB_HOST', 'localhost');
-define('DB_NAME', 'optometria-BD');
+define('DB_NAME', 'optometria-bd'); // nombre exacto de tu BD
 define('DB_USER', 'root');
 define('DB_PASS', '');
 define('DB_CHARSET', 'utf8mb4');
+
+try {
+    // Conexión con PDO (sin comillas invertidas en dbname)
+    $pdo = new PDO(
+        "mysql:host=" . DB_HOST . ";dbname=" . DB_NAME . ";charset=" . DB_CHARSET,
+        DB_USER,
+        DB_PASS
+    );
+
+    // Configurar PDO para lanzar excepciones en caso de error
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+
+} catch (PDOException $e) {
+    die("❌ Error de conexión a la base de datos: " . $e->getMessage());
+}
+
 
 /* 
 Aqui van a venir los parametros de conexion a mariadb 

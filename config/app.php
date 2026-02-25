@@ -1,14 +1,21 @@
-
 <?php
+// Configuración general de la aplicación
 define('APP_NAME', 'Inventario Optometría');
-define('BASE_URL', 'http://localhost/optometria-inventario/public');
+define('BASE_URL', 'http://localhost/optometria-inventario'); // Ajustado: sin /public porque tus vistas están en /src/views
 define('TIMEZONE', 'America/Monterrey');
 define('ENVIRONMENT', 'development');
 
+// Zona horaria
 date_default_timezone_set(TIMEZONE);
 
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
+// Mostrar errores solo en entorno de desarrollo
+if (ENVIRONMENT === 'development') {
+    ini_set('display_errors', 1);
+    error_reporting(E_ALL);
+} else {
+    ini_set('display_errors', 0);
+    error_reporting(0);
+}
 
 /*
 Configuración general de la aplicación que no tiene que ver con la base de datos.
