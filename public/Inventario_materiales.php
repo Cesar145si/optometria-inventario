@@ -1,3 +1,12 @@
+<?php
+session_start();
+
+
+if (!isset($_SESSION['usuario_id'])) {
+    header('Location: /optistock/public');
+    exit;
+}
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -6,25 +15,35 @@
 <title>Inventario Materiales</title>
 
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/materiales.css">
+<link rel="stylesheet" href="/optistock/public/assets/css/materiales.css">  
 
 </head>
 <body>
 
     <!-- HEADER -->
     <header class="site-header">
-        <!-- Logo izquierda -->
         <div class="header-logo">
-            <img src="assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
-            <span class="logo-text">Clínica Optometría</span>
+            <a href="armazones.php">
+                <img src="assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
+                <span class="logo-text">Clínica Optometría</span>
+            </a>
         </div>
-
-        <!-- Hamburguesa derecha -->
         <button class="hamburger" id="menuToggle" aria-label="Abrir menú">
             <span></span>
             <span></span>
             <span></span>
         </button>
+        <nav class="mobile-menu" id="mobileMenu">
+            <ul>
+                <li><a href="inventario.php"> Armazones</a></li>
+                <li><a href="Inventario_materiales.php" class="active"> Inventario</a></li>
+                <li><a href="garantias.php"> Garantías</a></li>
+                <li><a href="reportes.php"> Reportes</a></li>
+                <li><a href="admin.php"> Usuarios</a></li>
+                <li><a href="../src/views/logout.php"> Salir</a></li>
+            </ul>
+        </nav>
+    </header>
 
         <!-- Menú desplegable -->
         <nav class="mobile-menu" id="mobileMenu">

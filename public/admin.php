@@ -1,3 +1,12 @@
+<?php
+session_start();
+
+
+if (!isset($_SESSION['usuario_id'])) {
+    header('Location: /optistock/public');
+    exit;
+}
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -6,7 +15,7 @@
 <title>Gestión de Usuarios</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 <script src="https://kit.fontawesome.com/d4435a1b16.js" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="assets/css/materiales.css">
+<link rel="stylesheet" href="/optistock/public/assets/css/materiales.css">
 <link rel="stylesheet" href="assets/css/administrador.css">
 </head>
 <body>
@@ -26,12 +35,12 @@
         </button>
         <nav class="mobile-menu" id="mobileMenu">
             <ul>
-                <li><a href="armazones.php"> Armazones</a></li>
+                <li><a href="inventario.php"> Armazones</a></li>
                 <li><a href="Inventario_materiales.php"> Inventario</a></li>
-                <li><a href="citas.php"> Citas</a></li>
+                <li><a href="garantias.php"> Garantías</a></li>
                 <li><a href="reportes.php"> Reportes</a></li>
                 <li><a href="admin.php" class="active"> Usuarios</a></li>
-                <li><a href="index.php"> Salir</a></li>
+                <li><a href="../src/views/logout.php"> Salir</a></li>
             </ul>
         </nav>
     </header>

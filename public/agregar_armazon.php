@@ -1,3 +1,12 @@
+<?php
+session_start();
+
+
+if (!isset($_SESSION['usuario_id'])) {
+    header('Location: /optistock/public');
+    exit;
+}
+?>
 <!DOCTYPE html>
 <html>
     <head>
@@ -7,6 +16,8 @@
             Agregar Armazón
         </title>
         <link href="assets/css/style.css" rel="stylesheet">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link rel="stylesheet" href="/optistock/public/assets/css/materiales.css">
         <script>
 function showReason(checked) {
     if (checked) {
@@ -26,37 +37,47 @@ function showReason(checked) {
         </script>
     </head>
     <body>
-        <div class="menu-header" style="padding: 10px; top:0%; left:0%; width:100%; position:fixed">
-            <h1 class="title">Agregar Armazón</h1>
-            <div class="right">
-                <ul class="menu">
-                    <li>
-                        <a>Inventario</a>
-                    </li>
-                    <li>
-                        <a>Maquinaria</a>
-                    </li>
-                </ul>
-            </div>
-            <div class="menu-header-sec" style="left:0%; top:100%; width:100%; position:absolute">
-                <a href="#">Cancelar</a>
-            </div>
+
+        <!-- HEADER -->
+    <header class="site-header">
+        <div class="header-logo">
+            <a href="armazones.php">
+                <img src="assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
+                <span class="logo-text">Clínica Optometría</span>
+            </a>
         </div>
+        <button class="hamburger" id="menuToggle" aria-label="Abrir menú">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <nav class="mobile-menu" id="mobileMenu">
+            <ul>
+                <li><a href="inventario.php"> Armazones</a></li>
+                <li><a href="Inventario_materiales.php"> Inventario</a></li>
+                <li><a href="garantias.php"> Garantías</a></li>
+                <li><a href="reportes.php"> Reportes</a></li>
+                <li><a href="admin.php"> Usuarios</a></li>
+                <li><a href="../src/views/logout.php"> Salir</a></li>
+            </ul>
+        </nav>
+    </header>
+
         <div>
             <form class="box">
                 <table>
                     <tr>
-                        <th><span class=required>*</span>Codigo</th>
+                        <th>Código <span class=required>*</span></th>
                         <th>Descripción</th>
-                        <th><span class=required>*</span>Area</th>
-                        <th><span class=required>*</span>Marca</th>
-                        <th><span class=required>*</span>Material</th>
-                        <th><span class=required>*</span>Modelo</th>
+                        <th>Area <span class=required>*</span></th>
+                        <th>Marca <span class=required>*</span></th>
+                        <th>Material <span class=required>*</span></th>
+                        <th>Modelo <span class=required>*</span></th>
                         <th>Proveedor</th>
                         <th>Garantia</th>
                     </tr>
                     <tr>
-                        <td><textarea name=codigo placeholder="Codigo" style="resize:none; height:50px; width:95%" required></textarea></td>
+                        <td><textarea name=codigo placeholder="Código" style="resize:none; height:50px; width:95%" required></textarea></td>
                         <td><textarea name=descripcion placeholder="Inserte su descripción aquí..." style="resize:none; height:50px; width:95%"></textarea></td>
                         <td><textarea name=area placeholder="Medida" style="resize:none; height:50px; width:95%" required></textarea></td>
                         <td><textarea name=marca placeholder="Marca" style="resize:none; height:50px; width:95%" required></textarea></td>
@@ -73,5 +94,22 @@ function showReason(checked) {
                 <input type="submit" class="submit">
             </form>
         </div>
+<script>
+// ===== MENÚ HAMBURGUESA =====
+const toggle = document.getElementById("menuToggle");
+const menu   = document.getElementById("mobileMenu");
+
+toggle.addEventListener("click", (e) => {
+    e.stopPropagation();
+    menu.classList.toggle("show");
+    toggle.classList.toggle("open");
+});
+document.addEventListener("click", (e) => {
+    if (!toggle.contains(e.target) && !menu.contains(e.target)) {
+        menu.classList.remove("show");
+        toggle.classList.remove("open");
+    }
+});
+</script>
     </body>
 </html>

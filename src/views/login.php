@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['usuario_id'] = $usuario['id'];
             $_SESSION['nombre_completo'] = $usuario['nombre_completo'];
             
-            header('Location: ../src/views/inventario.php');
+            header('Location: ../public/inventario.php');
             exit;
         } else {
             $error = 'Credenciales incorrectas. Verifica el usuario y la contraseña.';
