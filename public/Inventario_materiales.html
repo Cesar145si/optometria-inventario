@@ -10,6 +10,35 @@
 
 </head>
 <body>
+
+    <!-- HEADER -->
+    <header class="site-header">
+        <!-- Logo izquierda -->
+        <div class="header-logo">
+            <img src="assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
+            <span class="logo-text">Clínica Optometría</span>
+        </div>
+
+        <!-- Hamburguesa derecha -->
+        <button class="hamburger" id="menuToggle" aria-label="Abrir menú">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+        <!-- Menú desplegable -->
+        <nav class="mobile-menu" id="mobileMenu">
+            <ul>
+                <li><a href="armazones.html"> Armazones</a></li>
+                <li><a href="Inventario_materiales.html" class="active"> Inventario</a></li>
+                <li><a href="citas.html"> Citas</a></li>
+                <li><a href="reportes.html"> Reportes</a></li>
+                <li><a href="admin.html"> Usuarios</a></li>
+                <li><a href="index.html"> Salir</a></li>
+            </ul>
+        </nav>
+    </header>
+
     <div class="container py-5">
         <h2 class="mb-4 text-center">Inventario Clínica de Optometría</h2>
         <div class="row g-4">
@@ -31,7 +60,7 @@
                             <p>Total: 5</p>
                             <p class="text-success">En servicio: 4</p>
                             <p class="text-danger alert-mantenimiento">
-                                ⚠ En mantenimiento: 1
+                                ⚠ En espera: 1
                             </p>
                         </div>
                     </div>
@@ -76,7 +105,7 @@
                             <p>Total: 2</p>
                             <p class="text-success">En servicio: 1</p>
                             <p class="text-danger alert-mantenimiento">
-                                ⚠ En mantenimiento: 1
+                                ⚠ En espera: 1
                             </p>
                         </div>
                     </div>
@@ -84,5 +113,23 @@
             </div>
         </div>
     </div>
+<script>
+const toggle = document.getElementById("menuToggle");
+const menu = document.getElementById("mobileMenu");
+
+toggle.addEventListener("click", (e) => {
+    e.stopPropagation();
+    menu.classList.toggle("show");
+    toggle.classList.toggle("open");
+});
+
+// cerrar al hacer click fuera
+document.addEventListener("click", (e) => {
+    if (!toggle.contains(e.target) && !menu.contains(e.target)) {
+        menu.classList.remove("show");
+        toggle.classList.remove("open");
+    }
+});
+</script>
 </body>
 </html>

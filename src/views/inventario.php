@@ -1,16 +1,16 @@
 <?php
 session_start();
 
-// Si no hay sesión activa, redirigir al login
+
 if (!isset($_SESSION['usuario_id'])) {
-    header('Location: login.php');
+    header('Location: ../../public/');
     exit;
 }
 
 // Conexión a la base de datos
 require_once __DIR__ . '/../../config/database.php';
 
-// Consulta de armazones (ajusta según tu tabla real en la BD)
+// Consulta de armazones 
 $stmt = $pdo->query("SELECT * FROM armazones");
 $armazones = $stmt->fetchAll();
 ?>
@@ -27,7 +27,7 @@ $armazones = $stmt->fetchAll();
 <nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm">
   <div class="container-fluid">
 
-    <!-- LOGO + TITULO -->
+
     <div class="d-flex align-items-center">
       <img src="/optistock/public/assets/img/Logo.jpeg"
            alt="Logo UAL"
@@ -102,13 +102,13 @@ $armazones = $stmt->fetchAll();
             <tr>
               <td><?= htmlspecialchars($a['codigo']) ?></td>
               <td><?= htmlspecialchars($a['descripcion']) ?></td>
-              <td><?= htmlspecialchars($a['area_medida']) ?></td>
-              <td><?= htmlspecialchars($a['marca']) ?></td>
+              <td><?= htmlspecialchars($a['area']) ?></td>
+              <td><?= htmlspecialchars($a['marca_id']) ?></td>
               <td><?= htmlspecialchars($a['material']) ?></td>
               <td><?= htmlspecialchars($a['modelo']) ?></td>
-              <td><?= htmlspecialchars($a['proveedor']) ?></td>
+              <td><?= htmlspecialchars($a['proveedor_id']) ?></td>
               <td><?= htmlspecialchars($a['estado']) ?></td>
-              <td class="text-center"><?= htmlspecialchars($a['stock']) ?></td>
+              <td class="text-center"><?= htmlspecialchars($a['cantidad_stock']) ?></td>
             </tr>
           <?php endforeach; ?>
         <?php endif; ?>
