@@ -102,13 +102,13 @@ $armazones = $stmt->fetchAll();
             <tr>
               <td><?= htmlspecialchars($a['codigo']) ?></td>
               <td><?= htmlspecialchars($a['descripcion']) ?></td>
-              <td><?= htmlspecialchars($a['area_medida']) ?></td>
-              <td><?= htmlspecialchars($a['marca']) ?></td>
+              <td><?= htmlspecialchars($a['area']) ?></td>
+              <td><?= htmlspecialchars($a['marca_id']) ?></td>
               <td><?= htmlspecialchars($a['material']) ?></td>
               <td><?= htmlspecialchars($a['modelo']) ?></td>
-              <td><?= htmlspecialchars($a['proveedor']) ?></td>
+              <td><?= htmlspecialchars($a['proveedor_id']) ?></td>
               <td><?= htmlspecialchars($a['estado']) ?></td>
-              <td class="text-center"><?= htmlspecialchars($a['stock']) ?></td>
+              <td class="text-center"><?= htmlspecialchars($a['cantidad_stock']) ?></td>
             </tr>
           <?php endforeach; ?>
         <?php endif; ?>
