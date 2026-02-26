@@ -87,3 +87,7 @@ body {
 .input-group button:hover {
     background-color: #e2e2e2;
 }
+
+.img_logo{
+    text-align: center;
+}
