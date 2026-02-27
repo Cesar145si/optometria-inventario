@@ -28,7 +28,7 @@ $armazones = $stmt->fetchAll();
 <!-- HEADER -->
     <header class="site-header">
         <div class="header-logo">
-            <a href="armazones.php">
+            <a href="inventario.php">
                 <img src="assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
                 <span class="logo-text">Clínica Optometría</span>
             </a>
