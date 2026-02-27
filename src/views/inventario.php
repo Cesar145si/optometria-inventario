@@ -1,16 +1,13 @@
 <?php
 session_start();
 
-
 if (!isset($_SESSION['usuario_id'])) {
-    header('Location: ../../public/');
+    header('Location: /optistock/public');
     exit;
 }
 
-// Conexión a la base de datos
 require_once __DIR__ . '/../../config/database.php';
 
-// Consulta de armazones 
 $stmt = $pdo->query("SELECT * FROM armazones");
 $armazones = $stmt->fetchAll();
 ?>
@@ -19,59 +16,43 @@ $armazones = $stmt->fetchAll();
 <head>
 <meta charset="UTF-8">
 <title>Sistema de Inventario - Óptica</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+<link rel="stylesheet" href="/optistock/public/assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="/optistock/public/assets/css/bootstrap-icons.css">
+<link rel="stylesheet" href="/optistock/public/assets/css/materiales.css">
 </head>
 <body class="bg-light">
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm">
-  <div class="container-fluid">
-
-
-    <div class="d-flex align-items-center">
-      <img src="../../public/assets/img/Logo.jpeg"
-           alt="Logo UAL"
-           class="img-fluid me-3"
-           style="max-height:50px;">
-      <span class="navbar-brand fw-bold mb-0">
-        Sistema de Inventario – Óptica
-      </span>
+<!-- HEADER -->
+<header class="site-header">
+    <div class="header-logo">
+        <a href="/optistock/public/index.php?view=inventario">
+            <img src="./assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
+            <span class="logo-text">Clínica Optometría</span>
+        </a>
     </div>
-
-    <!-- BOTONES + USUARIO -->
-    <div class="d-flex align-items-center gap-3">
-      <button class="btn btn-light btn-sm fw-semibold">Inventario</button>
-      <a href="public/inventario_materiales.html" class="btn btn-success btn-sm" >Maquinaria</a>
-
-      <!-- USUARIO DROPDOWN -->
-      <div class="dropdown">
-        <button class="btn btn-success dropdown-toggle d-flex align-items-center gap-2"
-                type="button"
-                data-bs-toggle="dropdown"
-                aria-expanded="false">
-          <i class="bi bi-person-circle fs-5"></i>
-          <?= htmlspecialchars($_SESSION['nombre_completo']) ?>
-        </button>
-
-        <ul class="dropdown-menu dropdown-menu-end">
-          <li><a class="dropdown-item" href="#"><i class="bi bi-person me-2"></i> Perfil</a></li>
-          <li><a class="dropdown-item" href="#"><i class="bi bi-gear me-2"></i> Configuración</a></li>
-          <li><hr class="dropdown-divider"></li>
-          <li><a class="dropdown-item text-danger" href="logout.php"><i class="bi bi-box-arrow-right me-2"></i> Cerrar sesión</a></li>
+    <button class="hamburger" id="menuToggle" aria-label="Abrir menú">
+        <span></span>
+        <span></span>
+        <span></span>
+    </button>
+    <nav class="mobile-menu" id="mobileMenu">
+        <ul>
+            <li><a href="/optistock/public/index.php?view=inventario"> Armazones</a></li>
+            <li><a href="/optistock/public/index.php?view=Inventario_materiales"> Inventario</a></li>
+            <li><a href="/optistock/public/index.php?view=garantias"> Garantías</a></li>
+            <li><a href="/optistock/public/index.php?view=reportes"> Reportes</a></li>
+            <li><a href="/optistock/public/index.php?view=admin"> Usuarios</a></li>
+            <li><a href="/optistock/public/index.php?view=logout"> Salir</a></li>
         </ul>
-      </div>
-    </div>
-  </div>
-</nav>
+    </nav>
+</header>
 
 <div class="container mt-4">
-  <!-- ================= TITULO ================= -->
   <div class="mb-4">
     <h4 class="fw-semibold"><i class="bi bi-box-seam me-2"></i> Filtro de Inventario - Armazones</h4>
     <small class="text-muted"><?= count($armazones) ?> armazones encontrados</small>
   </div>
 
-  <!-- ================= TABLA ================= -->
   <div class="card shadow-sm">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
@@ -118,6 +99,22 @@ $armazones = $stmt->fetchAll();
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/optistock/public/assets/js/bootstrap.bundle.min.js"></script>
+<script>
+const toggle = document.getElementById("menuToggle");
+const menu   = document.getElementById("mobileMenu");
+
+toggle.addEventListener("click", (e) => {
+    e.stopPropagation();
+    menu.classList.toggle("show");
+    toggle.classList.toggle("open");
+});
+document.addEventListener("click", (e) => {
+    if (!toggle.contains(e.target) && !menu.contains(e.target)) {
+        menu.classList.remove("show");
+        toggle.classList.remove("open");
+    }
+});
+</script>
 </body>
 </html>

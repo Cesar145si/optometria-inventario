@@ -144,6 +144,7 @@ input[type='checkbox']:checked {
 /* Required star */
 .required{
     color:#e14c4c;
+    font-size: 8px;
 }
 
 /* ===== Submit Button ===== */

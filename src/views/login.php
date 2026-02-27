@@ -1,30 +1,25 @@
 <?php
 session_start();
 
-// Si ya hay sesión activa, redirigir al inventario
-
-
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Conexión a la base de datos
-    require_once __DIR__ . '/../../config/database.php'; 
+    require_once __DIR__ . '/../../config/database.php';
 
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
 
     if (!empty($username) && !empty($password)) {
-        // Buscar usuario activo
         $stmt = $pdo->prepare("SELECT id, password_hash, nombre_completo FROM usuarios WHERE username = :user AND activo = 1");
         $stmt->execute(['user' => $username]);
         $usuario = $stmt->fetch();
 
-        // Verificar contraseña
         if ($usuario && password_verify($password, $usuario['password_hash'])) {
             $_SESSION['usuario_id'] = $usuario['id'];
             $_SESSION['nombre_completo'] = $usuario['nombre_completo'];
-            
-            header('Location: ../src/views/inventario.php');
+
+            // CORRECCIÓN: Redirige a la nueva ubicación de inventario
+            header('Location: /optistock/public/index.php?view=inventario');
             exit;
         } else {
             $error = 'Credenciales incorrectas. Verifica el usuario y la contraseña.';
@@ -38,13 +33,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- corregido atributo -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - OptiStock</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css">
-    <link rel="stylesheet" href="assets/css/index.css">
+    <link rel="stylesheet" href="./assets/css/style.css">
+    <link rel="stylesheet" href="./assets/css/index.css">
 </head>
 <body>
 <div class="container-fluid h-100">
@@ -58,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <div class="col-md-6 d-flex justify-content-center align-items-center right-side">
             <div class="card login-card p-5">
-            
+
                 <h2 class="text-center fw-bold mb-2">Iniciar Sesión</h2>
                 <p class="text-center text-muted mb-4">Ingresa tus credenciales para acceder al sistema</p>
 
