@@ -65,7 +65,9 @@ $reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] 
     </div>
     <div class="d-flex align-items-center gap-3">
       <a href="index.php?view=inventario" class="btn btn-light btn-sm fw-semibold">Inventario</a>
-      <a href="index.php?view=maquinaria" class="btn btn-success btn-sm">Maquinaria</a>
+      <a href="index.php?view=agregar_armazon" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-circle"></i> Nuevo Armazón
+        </a>
       <div class="dropdown">
         <button class="btn btn-success dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
           <i class="bi bi-person-circle fs-5"></i>
@@ -115,13 +117,19 @@ $reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] 
 
     <div class="card shadow-sm mb-4 border-0">
         <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-3">
-            <form method="GET" class="flex-grow-1">
+            <form method="GET" action="index.php" class="flex-grow-1">
+                <input type="hidden" name="view" value="inventario">
+
                 <div class="input-group">
                     <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
-                    <input type="text" name="buscar" class="form-control border-start-0" placeholder="Buscar por código, marca, modelo o descripción..." value="<?= htmlspecialchars($_GET['buscar'] ?? '') ?>">
+                    <input type="text" name="buscar" class="form-control border-start-0" 
+                        placeholder="Buscar por código, marca, modelo o descripción..." 
+                        value="<?= htmlspecialchars($_GET['buscar'] ?? '') ?>">
+                    
                     <button class="btn btn-success" type="submit">Buscar</button>
+
                     <?php if(isset($_GET['buscar']) || isset($_GET['estado'])): ?>
-                        <a href="inventario.php" class="btn btn-outline-secondary">Limpiar</a>
+                        <a href="index.php?view=inventario" class="btn btn-outline-secondary">Limpiar</a>
                     <?php endif; ?>
                 </div>
             </form>
@@ -130,13 +138,13 @@ $reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] 
                 <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
                     <i class="bi bi-funnel"></i> Filtros
                 </button>
-                <ul class="dropdown-menu">
-                    <li><a class="dropdown-item" href="?estado=Disponible">Disponible</a></li>
-                    <li><a class="dropdown-item" href="?estado=Vendido">Vendido</a></li>
-                    <li><a class="dropdown-item" href="?estado=Reservado">Reservado</a></li>
-                    <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item text-danger" href="index.php?view=inventario">Quitar filtro</a></li>
-                </ul>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="?view=inventario&estado=disponible">Disponible</a></li>
+                        <li><a class="dropdown-item" href="?view=inventario&estado=baja">Vendido (Baja)</a></li>
+                        <li><a class="dropdown-item" href="?view=inventario&estado=en_garantia">Reservado (Garantía)</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="?view=inventario">Quitar filtro</a></li>
+                    </ul>
             </div>
             <button class="btn btn-primary"><i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte</button>
         </div>
@@ -197,6 +205,6 @@ $reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] 
     </div>
 </div>
 
-<script src="../../public/assets/js/bootstrap.bundle.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
 </body>
 </html>
