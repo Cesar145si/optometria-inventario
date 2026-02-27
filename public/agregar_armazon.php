@@ -5,7 +5,18 @@ session_start();
 if (!isset($_SESSION['usuario_id'])) {
     header('Location: /optistock/public');
     exit;
+
 }
+
+// Conexión a la base de datos
+require_once __DIR__ . '/../config/database.php';
+
+$stmt = $pdo->query("SELECT ID, NOMBRE FROM marcas_armazon");
+$marcas = $stmt->fetchAll();
+
+$stmt = $pdo->query("SELECT ID, NOMBRE FROM proveedores");
+$provedoor = $stmt->fetchAll();
+
 ?>
 <!DOCTYPE html>
 <html>
@@ -41,7 +52,7 @@ function showReason(checked) {
         <!-- HEADER -->
     <header class="site-header">
         <div class="header-logo">
-            <a href="armazones.php">
+            <a href="inventario.php">
                 <img src="assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
                 <span class="logo-text">Clínica Optometría</span>
             </a>
@@ -64,7 +75,7 @@ function showReason(checked) {
     </header>
 
         <div>
-            <form class="box">
+            <form class="box" action="classes/add_frame.php" method="post">
                 <table>
                     <tr>
                         <th>Código <span class=required>*</span></th>
@@ -80,10 +91,36 @@ function showReason(checked) {
                         <td><textarea name=codigo placeholder="Código" style="resize:none; height:50px; width:95%" required></textarea></td>
                         <td><textarea name=descripcion placeholder="Inserte su descripción aquí..." style="resize:none; height:50px; width:95%"></textarea></td>
                         <td><textarea name=area placeholder="Medida" style="resize:none; height:50px; width:95%" required></textarea></td>
-                        <td><textarea name=marca placeholder="Marca" style="resize:none; height:50px; width:95%" required></textarea></td>
+                        <td>
+                            <select name=marca style="resize:none; height:50px; width:95%" required>
+<?php
+if (empty($marcas)) {
+    echo("<option hidden selected value=''>No hay marcas disponibles</option>");
+} else {
+    echo("<option hidden selected value=''>Seleccionar marca...</option>");
+    foreach ($marcas as $marca) {
+        echo("<option value='" . $marca['ID'] . "'>" . $marca['NOMBRE'] . "</option>");
+    }
+}
+?>
+                            </select>
+                        </td>
                         <td><textarea name=material placeholder="Material" style="resize:none; height:50px; width:95%" required></textarea></td>
                         <td><textarea name=modelo placeholder="Modelo" style="resize:none; height:50px; width:95%" required></textarea></td>
-                        <td><textarea name=proveedor placeholder="Proveedor" style="resize:none; height:50px; width:95%"></textarea></td>
+                        <td>
+                            <select name=proveedor style="resize:none; height:50px; width:95%">
+<?php
+if (empty($provedoor)) {
+    echo("<option hidden selected value=''>No hay provedores disponibles</option>");
+} else {
+        echo("<option hidden selected value=''>Seleccionar provedor...</option>");
+        foreach ($provedoor as $provedor) {
+            echo("<option value='" . $provedor['ID'] . "'>" . $provedor['NOMBRE'] . "</option>");
+        }
+}
+?>
+                            </select>
+                        </td>
                         <td>
                             <input type="checkbox" name=garantia id="garantiaBox" onclick="showReason(checked)">
                             <textarea name="reason" placeholder="Motivo por garantia" style="resize:none; height:0px; width:95%" hidden disabled id=reason required></textarea>
