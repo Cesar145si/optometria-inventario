@@ -50,7 +50,7 @@ $armazones = $stmt->fetchAll();
 <div class="container mt-4">
   <div class="mb-4">
     <h4 class="fw-semibold"><i class="bi bi-box-seam me-2"></i> Filtro de Inventario - Armazones</h4>
-    <small class="text-muted"><?= count($armazones) ?> armazones encontrados</small>
+    <small class="text-muted"><?= count($armazones) ?> armazones encontrados</small> <a href="/optometria-inventario/public/index.php?view=agregar_armazon"><button class="btn btn" style="background:linear-gradient(90deg,#2A6F44,#3f9c63); color:white; border-color:white;"><b>+</b></button></a>
   </div>
 
   <div class="card shadow-sm">
