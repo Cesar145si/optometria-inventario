@@ -37,7 +37,7 @@ $armazones = $stmt->fetchAll();
     </button>
     <nav class="mobile-menu" id="mobileMenu">
         <ul>
-            <li><a href="/optometria-inventario/public/index.php?view=inventario">Armazones</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=inventario" class=active>Armazones</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=garantias">Garantías</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=reportes">Reportes</a></li>
@@ -82,12 +82,12 @@ $armazones = $stmt->fetchAll();
           <?php foreach($armazones as $a): ?>
             <tr>
               <td><?= htmlspecialchars($a['codigo']) ?></td>
-              <td><?= htmlspecialchars($a['descripcion']) ?></td>
+              <td><?= htmlspecialchars(null !== $a['descripcion'] ? $a['descripcion'] : "--") ?></td>
               <td><?= htmlspecialchars($a['area']) ?></td>
               <td><?= htmlspecialchars($a['marca_id']) ?></td>
               <td><?= htmlspecialchars($a['material']) ?></td>
               <td><?= htmlspecialchars($a['modelo']) ?></td>
-              <td><?= htmlspecialchars($a['proveedor_id']) ?></td>
+              <td><?= htmlspecialchars(null !== $a['proveedor_id'] ? $a['proveedor_id'] : "") ?></td>
               <td><?= htmlspecialchars($a['estado']) ?></td>
               <td class="text-center"><?= htmlspecialchars($a['cantidad_stock']) ?></td>
             </tr>

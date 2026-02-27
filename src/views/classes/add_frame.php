@@ -1,7 +1,7 @@
 <?php
 
 
-require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../../config/database.php';
 
 
 $codigo = $_POST['codigo'];
@@ -63,11 +63,11 @@ NULL,
 try {
     $result = $pdo -> query($sql);
     http_response_code(201);
-    header("refresh:0,url=../inventario.php");
+    header("refresh:0,url=/optometria-inventario/public/index.php?view=inventario");
     die("Creado con exito");
 } catch (PDOException $e) {
     http_response_code(500);
-    header("refresh:5,url=../agregar_armazon.php");
+    header("refresh:5,url=/optometria-inventario/public/index.php?view=agregar_armazon");
     die("Error al crear la cita." . $e);
 }
 
