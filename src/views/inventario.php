@@ -41,7 +41,7 @@ $armazones = $stmt->fetchAll();
     <!-- BOTONES + USUARIO -->
     <div class="d-flex align-items-center gap-3">
       <button class="btn btn-light btn-sm fw-semibold">Inventario</button>
-      <button class="btn btn-success btn-sm">Maquinaria</button>
+      <a href="public/inventario_materiales.html" class="btn btn-success btn-sm" >Maquinaria</a>
 
       <!-- USUARIO DROPDOWN -->
       <div class="dropdown">
