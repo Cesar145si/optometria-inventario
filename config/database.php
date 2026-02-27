@@ -34,4 +34,3 @@ Cada vez que alguien en la aplicación necesita entrar a la bodega, va primero a
 buscar esa llave en lugar de fabricar una copia propia. Si algún día cambias el
 candado, solo actualizas esa llave y todos siguen entrando sin problema.
 */
-

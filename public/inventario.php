@@ -1,16 +1,13 @@
 <?php
 session_start();
 
-
 if (!isset($_SESSION['usuario_id'])) {
-    header('Location: /optistock/public');
+    header('Location: /optometria-inventario/public/index.php?view=login');
     exit;
 }
 
-// Conexión a la base de datos
-require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../../config/database.php';
 
-// Consulta de armazones 
 $stmt = $pdo->query("SELECT * FROM armazones");
 $armazones = $stmt->fetchAll();
 ?>
@@ -19,45 +16,43 @@ $armazones = $stmt->fetchAll();
 <head>
 <meta charset="UTF-8">
 <title>Sistema de Inventario - Óptica</title>
-<link rel="stylesheet" href="/optistock//public/assets/css/bootstrap.min.css">
-<link rel="stylesheet" href="/optistock//public/assets/css/bootstrap-icons.css">
-<link rel="stylesheet" href="/optistock/public/assets/css/materiales.css">
+<link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap-icons.css">
+<link rel="stylesheet" href="/optometria-inventario/public/assets/css/materiales.css">
 </head>
 <body class="bg-light">
 
 <!-- HEADER -->
-    <header class="site-header">
-        <div class="header-logo">
-            <a href="inventario.php">
-                <img src="assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
-                <span class="logo-text">Clínica Optometría</span>
-            </a>
-        </div>
-        <button class="hamburger" id="menuToggle" aria-label="Abrir menú">
-            <span></span>
-            <span></span>
-            <span></span>
-        </button>
-        <nav class="mobile-menu" id="mobileMenu">
-            <ul>
-                <li><a href="inventario.php" class=active> Armazones</a></li>
-                <li><a href="Inventario_materiales.php"> Inventario</a></li>
-                <li><a href="garantias.php"> Garantías</a></li>
-                <li><a href="reportes.php"> Reportes</a></li>
-                <li><a href="admin.php"> Usuarios</a></li>
-                <li><a href="../src/views/logout.php"> Salir</a></li>
-            </ul>
-        </nav>
-    </header>
+<header class="site-header">
+    <div class="header-logo">
+        <a href="/optometria-inventario/public/index.php?view=inventario">
+            <img src="/optometria-inventario/public/assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
+            <span class="logo-text">Clínica Optometría</span>
+        </a>
+    </div>
+    <button class="hamburger" id="menuToggle" aria-label="Abrir menú">
+        <span></span>
+        <span></span>
+        <span></span>
+    </button>
+    <nav class="mobile-menu" id="mobileMenu">
+        <ul>
+            <li><a href="/optometria-inventario/public/index.php?view=inventario">Armazones</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=garantias">Garantías</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=reportes">Reportes</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=admin">Usuarios</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=logout">Salir</a></li>
+        </ul>
+    </nav>
+</header>
 
 <div class="container mt-4">
-  <!-- ================= TITULO ================= -->
   <div class="mb-4">
     <h4 class="fw-semibold"><i class="bi bi-box-seam me-2"></i> Filtro de Inventario - Armazones</h4>
     <small class="text-muted"><?= count($armazones) ?> armazones encontrados</small>
   </div>
 
-  <!-- ================= TABLA ================= -->
   <div class="card shadow-sm">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
@@ -104,9 +99,8 @@ $armazones = $stmt->fetchAll();
   </div>
 </div>
 
-<script src="/optistock/public/assets/js/bootstrap.bundle.min.js"></script>
+<script src="/optometria-inventario/public/assets/js/bootstrap.bundle.min.js"></script>
 <script>
-// ===== MENÚ HAMBURGUESA =====
 const toggle = document.getElementById("menuToggle");
 const menu   = document.getElementById("mobileMenu");
 
