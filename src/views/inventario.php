@@ -2,7 +2,7 @@
 session_start();
 
 if (!isset($_SESSION['usuario_id'])) {
-    header('Location: /optistock/public');
+    header('Location: /optometria-inventario/public/index.php?view=login');
     exit;
 }
 
@@ -16,17 +16,17 @@ $armazones = $stmt->fetchAll();
 <head>
 <meta charset="UTF-8">
 <title>Sistema de Inventario - Óptica</title>
-<link rel="stylesheet" href="/optistock/public/assets/css/bootstrap.min.css">
-<link rel="stylesheet" href="/optistock/public/assets/css/bootstrap-icons.css">
-<link rel="stylesheet" href="/optistock/public/assets/css/materiales.css">
+<link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap-icons.css">
+<link rel="stylesheet" href="/optometria-inventario/public/assets/css/materiales.css">
 </head>
 <body class="bg-light">
 
 <!-- HEADER -->
 <header class="site-header">
     <div class="header-logo">
-        <a href="/optistock/public/index.php?view=inventario">
-            <img src="./assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
+        <a href="/optometria-inventario/public/index.php?view=inventario">
+            <img src="/optometria-inventario/public/assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
             <span class="logo-text">Clínica Optometría</span>
         </a>
     </div>
@@ -37,12 +37,12 @@ $armazones = $stmt->fetchAll();
     </button>
     <nav class="mobile-menu" id="mobileMenu">
         <ul>
-            <li><a href="/optistock/public/index.php?view=inventario"> Armazones</a></li>
-            <li><a href="/optistock/public/index.php?view=Inventario_materiales"> Inventario</a></li>
-            <li><a href="/optistock/public/index.php?view=garantias"> Garantías</a></li>
-            <li><a href="/optistock/public/index.php?view=reportes"> Reportes</a></li>
-            <li><a href="/optistock/public/index.php?view=admin"> Usuarios</a></li>
-            <li><a href="/optistock/public/index.php?view=logout"> Salir</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=inventario">Armazones</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=garantias">Garantías</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=reportes">Reportes</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=admin">Usuarios</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=logout">Salir</a></li>
         </ul>
     </nav>
 </header>
@@ -99,7 +99,7 @@ $armazones = $stmt->fetchAll();
   </div>
 </div>
 
-<script src="/optistock/public/assets/js/bootstrap.bundle.min.js"></script>
+<script src="/optometria-inventario/public/assets/js/bootstrap.bundle.min.js"></script>
 <script>
 const toggle = document.getElementById("menuToggle");
 const menu   = document.getElementById("mobileMenu");

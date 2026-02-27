@@ -11,6 +11,5 @@ if (ini_get("session.use_cookies")) {
     );
 }
 
-// Redirigir correctamente al login usando el enrutador
-header("Location: /optistock/public/index.php?view=login");
+header("Location: /optometria-inventario/public/index.php?view=login");
 exit;

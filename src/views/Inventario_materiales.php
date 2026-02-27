@@ -2,8 +2,7 @@
 session_start();
 
 if (!isset($_SESSION['usuario_id'])) {
-    // Si no está logueado, lo mandamos al index que por defecto carga el login
-    header('Location: /optistock/public/index.php?view=login');
+    header('Location: /optometria-inventario/public/index.php?view=login');
     exit;
 }
 ?>
@@ -14,15 +13,15 @@ if (!isset($_SESSION['usuario_id'])) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Inventario Materiales</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-<link rel="stylesheet" href="/optistock/public/assets/css/materiales.css">
+<link rel="stylesheet" href="/optometria-inventario/public/assets/css/materiales.css">
 </head>
 <body>
 
 <!-- HEADER -->
 <header class="site-header">
     <div class="header-logo">
-        <a href="/optistock/public/index.php?view=inventario">
-            <img src="./assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
+        <a href="/optometria-inventario/public/index.php?view=inventario">
+            <img src="/optometria-inventario/public/assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
             <span class="logo-text">Clínica Optometría</span>
         </a>
     </div>
@@ -33,12 +32,12 @@ if (!isset($_SESSION['usuario_id'])) {
     </button>
     <nav class="mobile-menu" id="mobileMenu">
         <ul>
-            <li><a href="/optistock/public/index.php?view=inventario"> Armazones</a></li>
-            <li><a href="/optistock/public/index.php?view=Inventario_materiales"> Inventario</a></li>
-            <li><a href="/optistock/public/index.php?view=garantias"> Garantías</a></li>
-            <li><a href="/optistock/public/index.php?view=reportes"> Reportes</a></li>
-            <li><a href="/optistock/public/index.php?view=admin"> Usuarios</a></li>
-            <li><a href="/optistock/public/index.php?view=logout"> Salir</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=inventario">Armazones</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=garantias">Garantías</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=reportes">Reportes</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=admin">Usuarios</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=logout">Salir</a></li>
         </ul>
     </nav>
 </header>
@@ -49,7 +48,7 @@ if (!isset($_SESSION['usuario_id'])) {
 
         <div class="col-md-4 d-flex">
             <div class="card shadow-sm">
-                <img src="/optistock/public/assets/img/autorrefractometro.jpg" class="card-img-top">
+                <img src="/optometria-inventario/public/assets/img/autorrefractometro.jpg" class="card-img-top">
                 <div class="card-body">
                     <h5 class="card-title">Autorrefractómetro</h5>
                     <div class="contenido">
@@ -68,7 +67,7 @@ if (!isset($_SESSION['usuario_id'])) {
 
         <div class="col-md-4 d-flex">
             <div class="card shadow-sm">
-                <img src="/optistock/public/assets/img/foroptero.jpg" class="card-img-top">
+                <img src="/optometria-inventario/public/assets/img/foroptero.jpg" class="card-img-top">
                 <div class="card-body">
                     <h5 class="card-title">Foróptero</h5>
                     <div class="contenido">
@@ -86,7 +85,7 @@ if (!isset($_SESSION['usuario_id'])) {
 
         <div class="col-md-4 d-flex">
             <div class="card shadow-sm">
-                <img src="/optistock/public/assets/img/lensometro.jpg" class="card-img-top">
+                <img src="/optometria-inventario/public/assets/img/lensometro.jpg" class="card-img-top">
                 <div class="card-body">
                     <h5 class="card-title">Lensómetro</h5>
                     <div class="contenido">

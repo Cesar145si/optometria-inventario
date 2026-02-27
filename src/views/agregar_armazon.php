@@ -2,8 +2,7 @@
 session_start();
 
 if (!isset($_SESSION['usuario_id'])) {
-    // Si no está logueado, lo mandamos al index que por defecto carga el login
-    header('Location: /optistock/public/index.php?view=login');
+    header('Location: /optometria-inventario/public/index.php?view=login');
     exit;
 }
 ?>
@@ -13,9 +12,9 @@ if (!isset($_SESSION['usuario_id'])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Agregar Armazón</title>
-    <link href="/optistock/public/assets/css/style.css" rel="stylesheet">
+    <link href="/optometria-inventario/public/assets/css/style.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/optistock/public/assets/css/materiales.css">
+    <link rel="stylesheet" href="/optometria-inventario/public/assets/css/materiales.css">
     <script>
 function showReason(checked) {
     const reason = document.getElementById("reason");
@@ -38,8 +37,8 @@ function showReason(checked) {
 <!-- HEADER -->
 <header class="site-header">
     <div class="header-logo">
-        <a href="/optistock/public/index.php?view=inventario">
-            <img src="./assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
+        <a href="/optometria-inventario/public/index.php?view=inventario">
+            <img src="/optometria-inventario/public/assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
             <span class="logo-text">Clínica Optometría</span>
         </a>
     </div>
@@ -50,12 +49,12 @@ function showReason(checked) {
     </button>
     <nav class="mobile-menu" id="mobileMenu">
         <ul>
-            <li><a href="/optistock/public/index.php?view=inventario"> Armazones</a></li>
-            <li><a href="/optistock/public/index.php?view=Inventario_materiales"> Inventario</a></li>
-            <li><a href="/optistock/public/index.php?view=garantias"> Garantías</a></li>
-            <li><a href="/optistock/public/index.php?view=reportes"> Reportes</a></li>
-            <li><a href="/optistock/public/index.php?view=admin"> Usuarios</a></li>
-            <li><a href="/optistock/public/index.php?view=logout"> Salir</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=inventario">Armazones</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=garantias">Garantías</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=reportes">Reportes</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=admin">Usuarios</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=logout">Salir</a></li>
         </ul>
     </nav>
 </header>
