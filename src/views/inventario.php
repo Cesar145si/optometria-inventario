@@ -7,10 +7,10 @@ if (!isset($_SESSION['usuario_id'])) {
     exit;
 }
 
-// 2. CONEXIÓN: Ruta ajustada a tu nueva estructura
+// 2. CONEXIÓN: Ruta ajustada
 require_once __DIR__ . '/../../config/database.php';
 
-// 3. OBTENCIÓN DE DATOS: Reemplaza las 100 líneas de datos manuales
+// 3. OBTENCIÓN DE DATOS
 try {
     $stmt = $pdo->query("SELECT * FROM armazones");
     $armazones = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -18,9 +18,7 @@ try {
     $armazones = [];
 }
 
-/** * 4. TUS FILTROS (Mantenidos exactamente como los programaste)
- */
-// Filtro de búsqueda por texto
+/** * 4. TUS FILTROS */
 if(isset($_GET['buscar']) && $_GET['buscar'] != "") {
     $busqueda = strtolower(trim($_GET['buscar']));
     $armazones = array_filter($armazones, function($a) use ($busqueda) {
@@ -31,19 +29,17 @@ if(isset($_GET['buscar']) && $_GET['buscar'] != "") {
     });
 }
 
-// Filtro por estado (Sincronizado con la BD)
 if(isset($_GET['estado']) && $_GET['estado'] != "") {
-    $estado_filtro = strtolower($_GET['estado']); // Convertimos a minúsculas
+    $estado_filtro = strtolower($_GET['estado']); 
     $armazones = array_filter($armazones, function($a) use ($estado_filtro) {
-        // Comparamos minúscula con minúscula
         return strtolower($a['estado'] ?? '') === $estado_filtro;
     });
 }
 
-/** * 5. TUS CONTADORES (Sincronizados con los nombres de la BD) */
-$disponibles = count(array_filter($armazones, fn($a) => strtolower($a['estado'] ?? '') == 'disponible'));
-$vendidos    = count(array_filter($armazones, fn($a) => strtolower($a['estado'] ?? '') == 'baja'));
-$reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] ?? '') == 'en_garantia'));
+/** * 5. TUS CONTADORES */
+$disponibles = count(array_filter($armazones, fn($a) => strtolower($a['estado'] ?? '') == 'Disponible'));
+$vendidos    = count(array_filter($armazones, fn($a) => strtolower($a['estado'] ?? '') == 'Baja'));
+$reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] ?? '') == 'En garantia'));
 ?>
 
 <!DOCTYPE html>
@@ -51,40 +47,43 @@ $reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] 
 <head>
     <meta charset="UTF-8">
     <title>Sistema de Inventario - Óptica</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="assets/css/inventario.css">
+    <link rel="stylesheet" href="assets/css/style.css">
 </head>
 
 <body class="bg-light">
-
-<nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm">
-  <div class="container-fluid">
-    <div class="d-flex align-items-center">
-      <img src="../../public/assets/img/Logo.jpeg" alt="Logo" class="img-fluid me-3" style="max-height:50px;">
-      <span class="navbar-brand fw-bold mb-0">Sistema de Inventario – Óptica</span>
-    </div>
-    <div class="d-flex align-items-center gap-3">
-      <a href="index.php?view=inventario" class="btn btn-light btn-sm fw-semibold">Inventario</a>
-      <a href="index.php?view=agregar_armazon" class="btn btn-primary btn-sm">
-        <i class="bi bi-plus-circle"></i> Nuevo Armazón
+    
+<header class="site-header">
+    <div class="header-logo">
+        <a href="/optometria-inventario/public/index.php?view=inventario">
+            <img src="assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
+            <span class="logo-text">Clínica Optometría</span>
         </a>
-      <div class="dropdown">
-        <button class="btn btn-success dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
-          <i class="bi bi-person-circle fs-5"></i>
-          <?= $_SESSION['usuario_nombre'] ?? 'Admin' ?>
-        </button>
-        <ul class="dropdown-menu dropdown-menu-end">
-          <li><a class="dropdown-item text-danger" href="index.php?view=logout"><i class="bi bi-box-arrow-right me-2"></i> Cerrar sesión</a></li>
-        </ul>
-      </div>
     </div>
-  </div>
-</nav>
+    <button class="hamburger" id="menuToggle" aria-label="Abrir menú">
+        <span></span>
+        <span></span>
+        <span></span>
+    </button>
+    <nav class="mobile-menu" id="mobileMenu">
+        <ul>
+            <li><a href="/optometria-inventario/public/index.php?view=agregar_armazon">Armazones</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=garantias">Garantías</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=reportes">Reportes</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=admin">Usuarios</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=logout" class="text-danger">Salir</a></li>
+        </ul>
+    </nav>
+</header>
 
-<div class="container mt-4" style="max-width:1150px;">
+<div class="container mt-4">
 
     <div class="mb-4">
-        <h4 class="fw-semibold"><i class="bi bi-box-seam me-2"></i> Filtro de Inventario - Armazones</h4>
+        <h4 class="fw-semibold d-flex align-items-center">
+            <svg width="24" height="24" fill="currentColor" class="me-2" viewBox="0 0 16 16"><path d="M8.186 1.113a.5.5 0 0 0-.372 0L1.846 3.5l2.404.961L10.404 2zm3.564 1.426L5.596 5 8 5.961 14.154 3.5zm3.25 1.747L8.5 6.752V14.445l6.5-2.6V4.286zm-7.5 10.159V6.752L1.5 4.286v7.559l6.5 2.6z"/></svg>
+            Filtro de Inventario - Armazones
+        </h4>
         <small class="text-muted"><?= count($armazones) ?> armazones encontrados</small>
     </div>
 
@@ -93,7 +92,7 @@ $reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] 
             <div class="card shadow-sm border-0 border-start border-success border-4">
                 <div class="card-body d-flex justify-content-between align-items-center">
                     <div><small class="text-muted">No han salido</small><h3 class="fw-bold mb-0"><?= $disponibles ?></h3></div>
-                    <i class="bi bi-check-circle-fill text-success fs-2"></i>
+                    <svg width="32" height="32" fill="#198754" viewBox="0 0 16 16"><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/></svg>
                 </div>
             </div>
         </div>
@@ -101,7 +100,7 @@ $reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] 
             <div class="card shadow-sm border-0 border-start border-danger border-4">
                 <div class="card-body d-flex justify-content-between align-items-center">
                     <div><small class="text-muted">Ya salieron</small><h3 class="fw-bold mb-0"><?= $vendidos ?></h3></div>
-                    <i class="bi bi-x-circle-fill text-danger fs-2"></i>
+                    <svg width="32" height="32" fill="#dc3545" viewBox="0 0 16 16"><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM5.354 4.646a.5.5 0 1 0-.708.708L7.293 8l-2.647 2.646a.5.5 0 0 0 .708.708L8 8.707l2.646 2.647a.5.5 0 0 0 .708-.708L8.707 8l2.647-2.646a.5.5 0 0 0-.708-.708L8 7.293 5.354 4.646z"/></svg>
                 </div>
             </div>
         </div>
@@ -109,7 +108,7 @@ $reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] 
             <div class="card shadow-sm border-0 border-start border-warning border-4">
                 <div class="card-body d-flex justify-content-between align-items-center">
                     <div><small class="text-muted">Reservados</small><h3 class="fw-bold mb-0"><?= $reservados ?></h3></div>
-                    <i class="bi bi-clock-fill text-warning fs-2"></i>
+                    <svg width="32" height="32" fill="#ffc107" viewBox="0 0 16 16"><path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/><path d="M8 4.5a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-.5.5H5a.5.5 0 0 1 0-1h2.5V5a.5.5 0 0 1 .5-.5z"/></svg>
                 </div>
             </div>
         </div>
@@ -119,15 +118,14 @@ $reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] 
         <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-3">
             <form method="GET" action="index.php" class="flex-grow-1">
                 <input type="hidden" name="view" value="inventario">
-
                 <div class="input-group">
-                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
+                    <span class="input-group-text bg-white border-end-0">
+                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+                    </span>
                     <input type="text" name="buscar" class="form-control border-start-0" 
                         placeholder="Buscar por código, marca, modelo o descripción..." 
                         value="<?= htmlspecialchars($_GET['buscar'] ?? '') ?>">
-                    
                     <button class="btn btn-success" type="submit">Buscar</button>
-
                     <?php if(isset($_GET['buscar']) || isset($_GET['estado'])): ?>
                         <a href="index.php?view=inventario" class="btn btn-outline-secondary">Limpiar</a>
                     <?php endif; ?>
@@ -135,18 +133,22 @@ $reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] 
             </form>
             
             <div class="dropdown">
-                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                    <i class="bi bi-funnel"></i> Filtros
+                <button class="btn btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2" type="button" id="filterMenu">
+                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M1.5 1.5A.5.5 0 0 1 2 1h12a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.128.334L10 8.692V13.5a.5.5 0 0 1-.342.474l-3 1A.5.5 0 0 1 6 14.5V8.692L1.628 3.834A.5.5 0 0 1 1.5 3.5v-2z"/></svg>
+                    Filtros
                 </button>
-                    <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" href="?view=inventario&estado=disponible">Disponible</a></li>
-                        <li><a class="dropdown-item" href="?view=inventario&estado=baja">Vendido (Baja)</a></li>
-                        <li><a class="dropdown-item" href="?view=inventario&estado=en_garantia">Reservado (Garantía)</a></li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item text-danger" href="?view=inventario">Quitar filtro</a></li>
-                    </ul>
+                <ul class="dropdown-menu" id="filterDropdown">
+                    <li><a class="dropdown-item text-success fw-semibold" href="?view=inventario&estado=disponible">Disponible</a></li>
+                    <li><a class="dropdown-item text-danger fw-semibold" href="?view=inventario&estado=baja">Vendido (Baja)</a></li>
+                    <li><a class="dropdown-item text-warning fw-semibold" href="?view=inventario&estado=en_garantia">Reservado (Garantía)</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="?view=inventario">Quitar filtro</a></li>
+                </ul>
             </div>
-            <button class="btn btn-primary"><i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte</button>
+            <button class="btn btn-primary d-flex align-items-center gap-2">
+                <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M14 4.5V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h5.5L14 4.5zm-3 0A1.5 1.5 0 0 1 9.5 3V1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4.5h-2z"/><path d="M10 7a1 1 0 1 1 2 0v5a1 1 0 1 1-2 0V7zm-3 2a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0V9zm-3 1a1 1 0 1 1 2 0v2a1 1 0 1 1-2 0v-2z"/></svg>
+                Generar Reporte
+            </button>
         </div>
     </div>
 
@@ -181,11 +183,11 @@ $reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] 
                                 <td><?= htmlspecialchars($a["proveedor_id"] ?? $a["proveedor"] ?? 'N/A') ?></td>
                                 <td>
                                     <?php 
-                                        $status = $a['estado'];
-                                        $badge = ($status == 'Disponible') ? 'bg-success-subtle text-success' : 
-                                                 (($status == 'Vendido') ? 'bg-danger-subtle text-danger' : 'bg-warning-subtle text-warning');
+                                        $status = strtolower($a['estado']);
+                                        $badge = ($status == 'disponible') ? 'bg-success-subtle text-success' : 
+                                                 (($status == 'baja') ? 'bg-danger-subtle text-danger' : 'bg-warning-subtle text-warning');
                                     ?>
-                                    <span class="badge rounded-pill <?= $badge ?> px-3"><?= $status ?></span>
+                                    <span class="badge rounded-pill <?= $badge ?> px-3 text-capitalize"><?= $status ?></span>
                                 </td>
                                 <td class="fw-bold"><?= htmlspecialchars($a["cantidad_stock"] ?? $a["stock"] ?? 0) ?></td>
                             </tr>
@@ -196,7 +198,7 @@ $reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] 
         </div>
         <div class="card-footer bg-white border-0 d-flex justify-content-between align-items-center">
             <small class="text-muted">Mostrando <?= count($armazones) ?> registros</small>
-            <div class="btn-group">
+            <div class="btn-group gap-2">
                 <button class="btn btn-outline-secondary btn-sm">Anterior</button>
                 <button class="btn btn-success btn-sm">1</button>
                 <button class="btn btn-outline-secondary btn-sm">Siguiente</button>
@@ -205,6 +207,6 @@ $reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] 
     </div>
 </div>
 
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+<script src="assets/js/inventario.js"></script>
 </body>
 </html>
