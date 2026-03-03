@@ -18,7 +18,7 @@ try {
     $armazones = [];
 }
 
-/** * 4. TUS FILTROS */
+/** * 4.FILTROS */
 if(isset($_GET['buscar']) && $_GET['buscar'] != "") {
     $busqueda = strtolower(trim($_GET['buscar']));
     $armazones = array_filter($armazones, function($a) use ($busqueda) {
@@ -36,10 +36,18 @@ if(isset($_GET['estado']) && $_GET['estado'] != "") {
     });
 }
 
-/** * 5. TUS CONTADORES */
-$disponibles = count(array_filter($armazones, fn($a) => strtolower($a['estado'] ?? '') == 'Disponible'));
-$vendidos    = count(array_filter($armazones, fn($a) => strtolower($a['estado'] ?? '') == 'Baja'));
-$reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] ?? '') == 'En garantia'));
+/** * CONTADORES */
+$disponibles = count(array_filter($armazones, function($a) {
+    return trim(strtolower($a['estado'] ?? '')) === 'disponible';
+}));
+
+$vendidos = count(array_filter($armazones, function($a) {
+    return trim(strtolower($a['estado'] ?? '')) === 'baja';
+}));
+
+$reservados = count(array_filter($armazones, function($a) {
+    return trim(strtolower($a['estado'] ?? '')) === 'en_garantia';
+}));
 ?>
 
 <!DOCTYPE html>
@@ -145,8 +153,11 @@ $reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] 
                     <li><a class="dropdown-item text-danger" href="?view=inventario">Quitar filtro</a></li>
                 </ul>
             </div>
-            <button class="btn btn-primary d-flex align-items-center gap-2">
-                <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M14 4.5V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h5.5L14 4.5zm-3 0A1.5 1.5 0 0 1 9.5 3V1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4.5h-2z"/><path d="M10 7a1 1 0 1 1 2 0v5a1 1 0 1 1-2 0V7zm-3 2a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0V9zm-3 1a1 1 0 1 1 2 0v2a1 1 0 1 1-2 0v-2z"/></svg>
+            <button type="button" class="btn btn-primary d-flex align-items-center gap-2" onclick="exportarPDF()">
+                <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M14 4.5V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h5.5L14 4.5zm-3 0A1.5 1.5 0 0 1 9.5 3V1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4.5h-2z"/>
+                    <path d="M10 7a1 1 0 1 1 2 0v5a1 1 0 1 1-2 0V7zm-3 2a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0V9zm-3 1a1 1 0 1 1 2 0v2a1 1 0 1 1-2 0v-2z"/>
+                </svg>
                 Generar Reporte
             </button>
         </div>
@@ -208,5 +219,19 @@ $reservados  = count(array_filter($armazones, fn($a) => strtolower($a['estado'] 
 </div>
 
 <script src="assets/js/inventario.js"></script>
+
+<script>
+function exportarPDF() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const buscar = urlParams.get('buscar') || '';
+    const estado = urlParams.get('estado') || '';
+
+    // Ruta absoluta para evitar errores de navegación
+    const url = `/optometria-inventario/public/generar_reporte.php?buscar=${encodeURIComponent(buscar)}&estado=${encodeURIComponent(estado)}`;
+    
+    console.log("Intentando abrir:", url); 
+    window.open(url, '_blank');
+}
+</script>
 </body>
 </html>
