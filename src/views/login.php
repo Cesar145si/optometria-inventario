@@ -1,5 +1,5 @@
 <?php
-session_start();
+
 
 $error = '';
 
@@ -10,13 +10,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password = $_POST['password'] ?? '';
 
     if (!empty($username) && !empty($password)) {
-        $stmt = $pdo->prepare("SELECT id, password_hash, nombre_completo FROM usuarios WHERE username = :user AND activo = 1");
+        $stmt = $pdo->prepare("SELECT id, password_hash, nombre_completo, rol_id AS rol FROM usuarios WHERE username = :user AND activo = 1");
         $stmt->execute(['user' => $username]);
         $usuario = $stmt->fetch();
 
         if ($usuario && password_verify($password, $usuario['password_hash'])) {
-            $_SESSION['usuario_id'] = $usuario['id'];
-            $_SESSION['nombre_completo'] = $usuario['nombre_completo'];
+            $_SESSION['usuario_id']       = $usuario['id'];
+            $_SESSION['nombre_completo']  = $usuario['nombre_completo'];
+            $_SESSION['rol']              = $usuario['rol'];
+
+            // Cargar permisos del usuario en sesión para el middleware
+            $stmtPerms = $pdo->prepare("
+                SELECT p.descripcion
+                FROM usuario_permisos up
+                JOIN permisos p ON p.id = up.permiso_id
+                WHERE up.usuario_id = :uid
+            ");
+            $stmtPerms->execute(['uid' => $usuario['id']]);
+            $_SESSION['permisos'] = $stmtPerms->fetchAll(PDO::FETCH_COLUMN);
 
             header('Location: /optometria-inventario/public/index.php?view=inventario');
             exit;
