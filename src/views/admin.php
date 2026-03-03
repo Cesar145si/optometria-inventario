@@ -64,7 +64,6 @@ $usuarios = $stmtUsuarios->fetchAll();
             <li><a href="/optometria-inventario/public/index.php?view=inventario">Armazones</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=garantias">Garantías</a></li>
-            <li><a href="/optometria-inventario/public/index.php?view=reportes">Reportes</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=admin" class="active">Usuarios</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=logout">Salir</a></li>
         </ul>
