@@ -42,7 +42,13 @@ class PDF extends FPDF {
 }
 
 // 3. LÓGICA DE DATOS Y FILTROS
-$query = "SELECT * FROM armazones WHERE 1=1";
+$query = "
+    SELECT a.*, m.nombre AS nombre_marca, p.nombre AS nombre_proveedor
+    FROM armazones a
+    LEFT JOIN marcas_armazon m ON m.id = a.marca_id
+    LEFT JOIN proveedores p    ON p.id = a.proveedor_id
+    WHERE 1=1
+";
 $params = [];
 
 // Filtro de búsqueda (código o modelo)
@@ -74,7 +80,7 @@ if (empty($armazones)) {
     foreach ($armazones as $a) {
         $pdf->Cell(25, 7, utf8_decode($a['codigo']), 1);
         $pdf->Cell(60, 7, utf8_decode(substr($a['descripcion'], 0, 35)), 1);
-        $pdf->Cell(35, 7, utf8_decode($a['marca_id'] ?? 'N/A'), 1);
+        $pdf->Cell(35, 7, utf8_decode($a['nombre_marca'] ?? 'N/A'), 1);
         $pdf->Cell(35, 7, utf8_decode($a['modelo']), 1);
         $pdf->Cell(35, 7, utf8_decode($a['estado']), 1, 1);
     }

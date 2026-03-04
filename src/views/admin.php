@@ -14,7 +14,7 @@ $permisosDisponibles = $stmtPermisos->fetchAll();
 
 // ── Cargar usuarios registrados desde BD ─────────────────────────────────────
 $stmtUsuarios = $pdo->query("
-    SELECT u.id, u.nombre_completo, u.username, u.activo, r.nombre AS rol
+    SELECT u.id, u.nombre, u.apellido_paterno, u.apellido_materno, u.username, u.activo, r.nombre AS rol
     FROM usuarios u
     JOIN roles r ON r.id = u.rol_id
     ORDER BY u.created_at DESC
@@ -90,8 +90,16 @@ $usuarios = $stmtUsuarios->fetchAll();
                     <p class="section-label">Datos del usuario</p>
 
                     <div class="mb-3">
-                        <label class="form-label">Nombre completo <span class="req">*</span></label>
-                        <input type="text" id="inputNombre" class="form-control custom-input" placeholder="Ej. María González López">
+                        <label class="form-label">Nombre <span class="req">*</span></label>
+                        <input type="text" id="inputNombre" class="form-control custom-input" placeholder="Ej. María">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Apellido Paterno <span class="req">*</span></label>
+                        <input type="text" id="inputApaterno" class="form-control custom-input" placeholder="Ej. González">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Apellido Materno</label>
+                        <input type="text" id="inputAmaterno" class="form-control custom-input" placeholder="Ej. López">
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Alías (username) <span class="req">*</span></label>
@@ -111,7 +119,7 @@ $usuarios = $stmtUsuarios->fetchAll();
                                 </svg>
                             </button>
                         </div>
-                        <small class="text-muted">Mínimo 6 caracteres</small>
+                        <small class="text-muted">Mínimo 8 caracteres</small>
                     </div>
 
                     <hr class="divider">
@@ -163,7 +171,7 @@ $usuarios = $stmtUsuarios->fetchAll();
                     </div>
 
                     <div id="advertenciaPermisos" class="alert alert-warning py-2 mt-3 d-none" role="alert">
-                        ⚠️ No seleccionaste ningún permiso. El usuario no podrá ver ninguna sección.
+                         No seleccionaste ningún permiso. El usuario no podrá ver ninguna sección.
                     </div>
 
                     <div class="d-flex gap-2 mt-4">
@@ -199,11 +207,8 @@ $usuarios = $stmtUsuarios->fetchAll();
                             </thead>
                             <tbody id="userTableBody">
                                 <?php foreach ($usuarios as $u):
-                                    $iniciales = '';
-                                    $partes = explode(' ', $u['nombre_completo']);
-                                    foreach (array_slice($partes, 0, 2) as $p) {
-                                        $iniciales .= mb_strtoupper(mb_substr($p, 0, 1));
-                                    }
+                                    $nombre_completo = trim($u['nombre'] . ' ' . $u['apellido_paterno'] . ' ' . $u['apellido_materno']);
+                                    $iniciales = mb_strtoupper(mb_substr($u['nombre'] ?? '', 0, 1) . mb_substr($u['apellido_paterno'] ?? '', 0, 1));
                                     $colores = [
                                         ['bg'=>'#c8e6c9','fg'=>'#2e7d32'],
                                         ['bg'=>'#bbdefb','fg'=>'#1565c0'],
@@ -221,7 +226,7 @@ $usuarios = $stmtUsuarios->fetchAll();
                                             <div class="user-avatar" style="background:<?= $c['bg'] ?>;color:<?= $c['fg'] ?>">
                                                 <?= htmlspecialchars($iniciales) ?>
                                             </div>
-                                            <p class="user-name"><?= htmlspecialchars($u['nombre_completo']) ?></p>
+                                            <p class="user-name"><?= htmlspecialchars($nombre_completo) ?></p>
                                         </div>
                                     </td>
                                     <td><span class="user-alias"><?= htmlspecialchars($u['username']) ?></span></td>
@@ -283,28 +288,36 @@ function togglePass() {
 
 // ── Guardar usuario (fetch → guardar_usuario.php) ─────────────────────────────
 async function guardarUsuario() {
-    const nombre   = document.getElementById("inputNombre").value.trim();
-    const alias    = document.getElementById("inputAlias").value.trim();
-    const password = document.getElementById("passInput").value.trim();
+    const nombre    = document.getElementById("inputNombre").value.trim();
+    const apaterno  = document.getElementById("inputApaterno").value.trim();
+    const amaterno  = document.getElementById("inputAmaterno").value.trim();
+    const alias     = document.getElementById("inputAlias").value.trim();
+    const password  = document.getElementById("passInput").value.trim();
 
-    if (!nombre || !alias || !password) {
-        showToast("⚠️ Completa todos los campos obligatorios");
+    if (!nombre || !apaterno || !alias || !password) {
+        showToast(" Completa todos los campos obligatorios");
         return;
     }
-    if (password.length < 6) {
-        showToast("⚠️ La contraseña debe tener al menos 6 caracteres");
+    if (password.length < 8) {
+        showToast(" La contraseña debe tener al menos 8 caracteres");
         return;
     }
 
     const checks = document.querySelectorAll(".perm-cb:checked");
     const adv    = document.getElementById("advertenciaPermisos");
-    adv.classList.toggle("d-none", checks.length > 0);
 
+    if (checks.length === 0) {
+        adv.classList.remove("d-none");
+        return;
+    }
+    adv.classList.add("d-none");
     // Construir FormData
     const fd = new FormData();
-    fd.append("nombre",   nombre);
-    fd.append("username", alias);
-    fd.append("password", password);
+    fd.append("nombre",           nombre);
+    fd.append("apellido_paterno", apaterno);
+    fd.append("apellido_materno", amaterno);
+    fd.append("username",         alias);
+    fd.append("password",         password);
     checks.forEach(cb => fd.append("permisos[]", cb.value));
 
     const btn = document.getElementById("btnGuardar");
@@ -385,7 +398,7 @@ async function toggleUsuario(btn, id, estadoActual) {
             btn.setAttribute("onclick", `toggleUsuario(this, ${id}, ${nuevoEstado})`);
             showToast("✅ Usuario " + (nuevoEstado ? "activado" : "desactivado"));
         } else {
-            showToast("❌ " + data.msg);
+            showToast("No se le dieron permisos al invitado" );
         }
     } catch(e) {
         showToast("❌ Error de conexión");
@@ -396,7 +409,7 @@ function actualizarConteo() {
     document.getElementById("userCount").textContent = document.querySelectorAll("#userTableBody tr").length;
 }
 function limpiarFormulario() {
-    ["inputNombre","inputAlias","passInput"].forEach(id => { document.getElementById(id).value = ""; });
+    ["inputNombre","inputApaterno","inputAmaterno","inputAlias","passInput"].forEach(id => { document.getElementById(id).value = ""; });
     document.querySelectorAll(".perm-cb").forEach(cb => { cb.checked = false; });
     document.getElementById("advertenciaPermisos").classList.add("d-none");
 }

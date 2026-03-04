@@ -1,27 +1,32 @@
+DROP DATABASE IF EXISTS optometria_bd;
+CREATE DATABASE optometria_bd;
+USE optometria_bd;
 
 -- ROLES
 CREATE TABLE roles (
-    id INT PRIMARY KEY AUTO_INCREMENT,
+    id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(50) NOT NULL UNIQUE
 );
 
 -- PERMISOS
 CREATE TABLE permisos (
-    id INT PRIMARY KEY AUTO_INCREMENT,
+    id INT AUTO_INCREMENT PRIMARY KEY,
     descripcion VARCHAR(255)
 );
 
 -- USUARIOS
 CREATE TABLE usuarios (
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    username VARCHAR(80) NOT NULL UNIQUE,
-    password_hash VARCHAR(255) NOT NULL,
-    nombre_completo VARCHAR(150),
-    rol_id INT NOT NULL,
-    activo TINYINT(1) DEFAULT 1,
-    creado_por INT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (rol_id) REFERENCES roles(id),
+    id               INT PRIMARY KEY AUTO_INCREMENT,
+    username         VARCHAR(50)  NOT NULL UNIQUE,
+    password_hash    VARCHAR(255) NOT NULL,
+    nombre           VARCHAR(30),
+    apellido_paterno VARCHAR(30),
+    apellido_materno VARCHAR(30),
+    rol_id           INT NOT NULL,
+    activo           TINYINT(1) DEFAULT 1,
+    creado_por       INT,
+    created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (rol_id)     REFERENCES roles(id),
     FOREIGN KEY (creado_por) REFERENCES usuarios(id)
 );
 
@@ -46,15 +51,24 @@ CREATE TABLE marcas_equipos (
     nombre VARCHAR(100) NOT NULL UNIQUE
 );
 
--- PROVEEDORES (propuesta compañero, válida)
 CREATE TABLE proveedores (
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    nombre VARCHAR(150) NOT NULL,
--- CONTACTO no m queda a mi Diego del todo claro, lo dejo como VARCHAR por ahora, pero si se refiere a una persona de contacto, podríamos hacer una tabla aparte de contactos y relacionarla con proveedores. Por simplicidad, lo dejo como un campo en proveedores.
-    contacto VARCHAR(100),
-    telefono VARCHAR(20),
-    email VARCHAR(120),
+    id        INT PRIMARY KEY AUTO_INCREMENT,
+    nombre    VARCHAR(150) NOT NULL,
+    telefono  VARCHAR(20),
+    email     VARCHAR(120),
     direccion TEXT
+);
+
+CREATE TABLE contactos_proveedor (
+    id           INT PRIMARY KEY AUTO_INCREMENT,
+    proveedor_id INT NOT NULL,
+    nombre       VARCHAR(80),
+    apellido_paterno VARCHAR(80),
+    apellido_materno VARCHAR(80),
+    puesto       VARCHAR(80),
+    telefono     VARCHAR(20),
+    email        VARCHAR(120),
+    FOREIGN KEY (proveedor_id) REFERENCES proveedores(id)
 );
 
 -- ARMAZONES
@@ -69,7 +83,7 @@ CREATE TABLE armazones (
     proveedor_id INT,
     tiene_garantia TINYINT(1) DEFAULT 0,
     cantidad_stock INT DEFAULT 0,
-    costo VARCHAR(100),
+    costo DECIMAL(10,2),
     -- Estado como ENUM, no tabla separada
     estado ENUM('disponible','dañado','en_garantia','baja') DEFAULT 'disponible',
     created_by INT,

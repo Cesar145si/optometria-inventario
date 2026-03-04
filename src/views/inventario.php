@@ -8,7 +8,15 @@ if (!isset($_SESSION['usuario_id'])) {
 require_once __DIR__ . '/../../config/database.php';
 
 try {
-    $stmt = $pdo->query("SELECT * FROM armazones");
+    $stmt = $pdo->query("
+    SELECT 
+        a.*,
+        m.nombre AS nombre_marca,
+        p.nombre AS nombre_proveedor
+    FROM armazones a
+    LEFT JOIN marcas_armazon m ON m.id = a.marca_id
+    LEFT JOIN proveedores p    ON p.id = a.proveedor_id
+");
     $armazones = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
     $armazones = [];
@@ -192,10 +200,10 @@ $reservados = count(array_filter($armazones, function($a) {
                                 <td><?= htmlspecialchars($a['codigo']) ?></td>
                                 <td><?= htmlspecialchars($a['descripcion'] ?? '--') ?></td>
                                 <td><?= htmlspecialchars($a['area']) ?></td>
-                                <td><?= htmlspecialchars($a['marca_id'] ?? $a['marca'] ?? 'N/A') ?></td>
+                                <td><?= htmlspecialchars($a['nombre_marca'] ?? 'N/A') ?></td>
                                 <td><?= htmlspecialchars($a['material']) ?></td>
                                 <td><?= htmlspecialchars($a['modelo']) ?></td>
-                                <td><?= htmlspecialchars($a['proveedor_id'] ?? $a['proveedor'] ?? '') ?></td>
+                                <td><?= htmlspecialchars($a['nombre_proveedor'] ?? '') ?></td>
                                 <td>
                                     <span class="badge rounded-pill <?= $badge ?> px-3 text-capitalize"><?= $status ?></span>
                                 </td>
