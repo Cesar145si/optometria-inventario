@@ -87,4 +87,3 @@ if (!$es_admin && $permiso_necesario !== null) {
 
 // ── Servir la vista ───────────────────────────────────────────────────────────
 require_once __DIR__ . '/../src/views/' . $view . '.php';
-
