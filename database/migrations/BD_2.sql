@@ -112,6 +112,7 @@ CREATE TABLE inmobiliario (
     -- Estado como ENUM, no tabla separada
     estado ENUM('activo','en_espera','en_reparacion','baja') DEFAULT 'activo',
     ubicacion VARCHAR(100),
+    imagen_url VARCHAR(255),
     proveedor_id INT,
     fecha_adquisicion DATE,
     created_by INT,
@@ -134,6 +135,7 @@ CREATE TABLE equipos_clinicos (
     cantidad_servicio INT DEFAULT 0,
     cantidad_mantenimiento INT DEFAULT 0,
     estado ENUM('activo','en_mantenimiento','baja') DEFAULT 'activo',
+    imagen_url VARCHAR(255),
     fecha_adquisicion DATE,
     created_by INT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
