@@ -21,6 +21,9 @@ $permisos_requeridos = [
     'admin'                 => 'gestionar_usuarios',
     'guardar_usuario'       => 'gestionar_usuarios',
     'toggle_usuario'        => 'gestionar_usuarios',
+    'guardar_garantia'      => 'gestionar_garantias',
+    'eliminar_garantia'     => 'gestionar_garantias',
+    'estado_garantia'       => 'gestionar_garantias',
     'logout'                => null,
 ];
 
