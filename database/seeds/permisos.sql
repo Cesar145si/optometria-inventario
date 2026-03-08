@@ -20,7 +20,7 @@ INSERT IGNORE INTO permisos (descripcion) VALUES ('gestionar_garantias');
 -- Usuario: Es el alias que le dio el admin al momento de registrarlo
 -- Contraseña: La que el admin desee poner
 
-INSERT INTO usuarios (username, password_hash, nombre, apellido_paterno, apellido_materno, rol_id, activo)
+INSERT IGNORE INTO usuarios (username, password_hash, nombre, apellido_paterno, apellido_materno, rol_id, activo)
 VALUES (
     'admin',
     '$2y$10$ATcsVQzxM2Br7pSSp5etXOgxc8geqKjbT65Jbx/46hKCk58FsDCCi',
