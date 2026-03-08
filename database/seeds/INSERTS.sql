@@ -15,10 +15,10 @@ INSERT INTO permisos (id, descripcion) VALUES
 (5, 'Gestionar garantias'),
 (6, 'Generar reportes');
 
-INSERT INTO usuarios 
-(id, username, password_hash, nombre_completo, rol_id, activo, creado_por)
+INSERT INTO usuarios
+    (id, username, password_hash, nombre, apellido_paterno, apellido_materno, rol_id, activo, creado_por)
 VALUES
-(1, 'admin', '$2y$10$hash_de_ejemplo', 'Administrador General', 1, 1, NULL);
+    (1, 'admin', '$2y$10$hash_de_ejemplo', 'Administrador', 'General', NULL, 1, 1, NULL);
 
 INSERT INTO usuario_permisos (usuario_id, permiso_id) VALUES
 (1,1),(1,2),(1,3),(1,4),(1,5),(1,6);
@@ -117,9 +117,25 @@ INSERT INTO categorias_inmobiliario (id, nombre) VALUES
 (3,'Equipos de oficina');
 
 INSERT INTO marcas_equipos (id, nombre) VALUES
-(1,'Topcon'),
-(2,'Essilor'),
-(3,'Reichert');
+(1,'MARCO'),
+(2,'BAUSH AND LOMB'),
+(3,'SABLON'),
+(4, 'UAL'),
+(5, 'KONNING'),
+(6, 'AMERICAN OPTICAL'),
+(7, 'N/A'),
+(8, 'COMERCIAL'),
+(9, 'LYBBAY'),
+(10, 'OIL'),
+(11, 'KLEENEX BRAND'),
+(12, 'AUGEN'),
+(13, 'WOODLYM'),
+(14, 'BURTON'),
+(15, 'ALCON'),
+(16, 'TOPCON'),
+(17, 'HAAG-STREIT BERN'), 
+(18, 'S/M'),
+(19, 'ZARTEX');
 
 INSERT INTO reportes (titulo, tipo, filtros_json, generado_por)
 VALUES

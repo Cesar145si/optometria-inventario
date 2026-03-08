@@ -31,20 +31,6 @@ $usuarios = $stmtUsuarios->fetchAll();
 <script src="https://kit.fontawesome.com/d4435a1b16.js" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="/optometria-inventario/public/assets/css/materiales.css">
 <link rel="stylesheet" href="/optometria-inventario/public/assets/css/administrador.css">
-<style>
-/* ── Hamburguesa: estilos garantizados ── */
-.site-header{position:relative}
-.hamburger{display:flex;flex-direction:column;gap:5px;background:none;border:none;cursor:pointer;padding:6px;z-index:1001}
-.hamburger span{display:block;width:24px;height:2px;background:currentColor;transition:transform .3s,opacity .3s}
-.hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
-.hamburger.open span:nth-child(2){opacity:0}
-.hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
-.mobile-menu{display:none;position:absolute;top:100%;right:0;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.15);border-radius:8px;min-width:200px;z-index:1000}
-.mobile-menu.show{display:block}
-.mobile-menu ul{list-style:none;margin:0;padding:8px 0}
-.mobile-menu ul li a{display:block;padding:10px 20px;color:#333;text-decoration:none;font-size:.95rem;transition:background .2s}
-.mobile-menu ul li a:hover{background:#f5f5f5}
-</style>
 </head>
 <body>
 
@@ -61,8 +47,8 @@ $usuarios = $stmtUsuarios->fetchAll();
     </button>
     <nav class="mobile-menu" id="mobileMenu">
         <ul>
-            <li><a href="/optometria-inventario/public/index.php?view=inventario">Armazones</a></li>
-            <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=inventario">Inventario de Armazones</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario de Equipos</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=garantias">Garantías</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=admin" class="active">Usuarios</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=logout">Salir</a></li>
