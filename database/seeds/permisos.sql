@@ -1,7 +1,5 @@
--- ============================================================
--- seed_permisos.sql
+
 -- Ejecutar UNA sola vez después de crear las tablas con BD_2.sql
--- ============================================================
 -- ROLES
 INSERT IGNORE INTO roles (nombre) VALUES ('admin');
 INSERT IGNORE INTO roles (nombre) VALUES ('invitado');

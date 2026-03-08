@@ -58,7 +58,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="col-md-6 d-none d-md-flex flex-column justify-content-center align-items-center text-center left-panel">
             <h1 class="fw-bold display-5">OptiStock</h1>
             <p class="fs-5">Sistema de Gestión de Inventario</p>
-            <p>Control total de almacenes ópticos</p>
         </div>
 
         <div class="col-md-6 d-flex justify-content-center align-items-center right-side">
@@ -99,8 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </form>
 
                 <div class="text-center mt-5 text-muted small">
-                    © 2026 OptiFrame - Sistema de Inventario de Almacenes<br>
-                    Versión 1.0.0
+                    © 2026 OptiStock - Sistema de Inventario de Armazones<br>
                 </div>
             </div>
         </div>

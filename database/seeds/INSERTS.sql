@@ -30,8 +30,8 @@ INSERT INTO marcas_armazon (id, nombre) VALUES
 (4,'SD'),
 (5,'CONVERSE ALL STAR');
 
-INSERT INTO proveedores (id, nombre, contacto, telefono, email, direccion) VALUES
-(1,'Proveedor General Armazones',NULL,NULL,NULL,NULL);
+INSERT INTO proveedores (id, nombre, telefono, email, direccion) VALUES
+(1, 'Proveedor General Armazones', NULL, NULL, NULL);
 
 INSERT INTO armazones 
 (codigo, descripcion, area, marca_id, material, modelo, proveedor_id, tiene_garantia, cantidad_stock, costo, estado, created_by)

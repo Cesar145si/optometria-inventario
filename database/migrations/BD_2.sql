@@ -30,7 +30,7 @@ CREATE TABLE usuarios (
     FOREIGN KEY (creado_por) REFERENCES usuarios(id)
 );
 
--- TABLA PUENTE: USUARIO ↔ PERMISOS
+-- TABLA  USUARIO -- PERMISOS
 CREATE TABLE usuario_permisos (
     usuario_id INT NOT NULL,
     permiso_id INT NOT NULL,
@@ -39,7 +39,7 @@ CREATE TABLE usuario_permisos (
     FOREIGN KEY (permiso_id) REFERENCES permisos(id)
 );
 
--- MARCAS (propuesta compañero, válida)
+-- MARCAS 
 CREATE TABLE marcas_armazon (
     id INT PRIMARY KEY AUTO_INCREMENT,
     nombre VARCHAR(100) NOT NULL UNIQUE
@@ -94,9 +94,6 @@ CREATE TABLE armazones (
     FOREIGN KEY (created_by) REFERENCES usuarios(id)
 );
 
--- LLEGADA DE ARMAZONES (propuesta compañero — reinterpretada como entradas)
--- Se registra dentro de movimientos_inventario con tipo_movimiento='entrada'
--- No necesita tabla propia
 
 -- CATEGORÍAS DE INMOBILIARIO
 CREATE TABLE categorias_inmobiliario (
@@ -145,7 +142,7 @@ CREATE TABLE equipos_clinicos (
     FOREIGN KEY (created_by) REFERENCES usuarios(id)
 );
 
--- FOLIOS DE GARANTÍA (propuesta compañero: Garantia — expandida con flujo de estados)
+-- FOLIOS DE GARANTÍA
 CREATE TABLE folios_garantia (
     id INT PRIMARY KEY AUTO_INCREMENT,
     folio VARCHAR(30) NOT NULL UNIQUE,       -- GRT-2026-00001
@@ -168,7 +165,7 @@ CREATE TABLE folios_garantia (
     FOREIGN KEY (creado_por) REFERENCES usuarios(id)
 );
 
--- MOVIMIENTOS DE INVENTARIO (fuente de reportes — absorbe llegada_armazones)
+-- MOVIMIENTOS DE INVENTARIO
 CREATE TABLE movimientos_inventario (
     id INT PRIMARY KEY AUTO_INCREMENT,
     tipo_item ENUM('armazon','inmobiliario','equipo_clinico') NOT NULL,

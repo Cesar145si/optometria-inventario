@@ -90,7 +90,7 @@ $reservados = count(array_filter($armazones, function($a) {
 
     <!-- TÍTULO -->
     <div class="mb-4">
-        <h4 class="fw-semibold"><i class="bi bi-box-seam me-2"></i> Filtro de Inventario - Armazones</h4>
+        <h4 class="fw-semibold"><i class="bi bi-box-seam me-2"></i> Inventario - Armazones</h4>
     </div>
 
     <!-- CONTADORES -->
