@@ -198,15 +198,9 @@ function formatearFecha($fecha, $meses)
     </button>
     <nav class="mobile-menu" id="mobileMenu">
         <ul>
-<<<<<<< HEAD
             <li><a href="/optometria-inventario/public/index.php?view=inventario">Inventario de Armazones</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario de Equipos</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=garantias" class=active>Garantías</a></li>
-=======
-            <li><a href="/optometria-inventario/public/index.php?view=inventario">Armazones</a></li>
-            <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario</a></li>
-            <li><a href="/optometria-inventario/public/index.php?view=garantias" class="active">Garantías</a></li>
->>>>>>> origin/diego
             <li><a href="/optometria-inventario/public/index.php?view=admin">Usuarios</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=logout">Salir</a></li>
         </ul>

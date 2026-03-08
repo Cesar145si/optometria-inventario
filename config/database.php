@@ -2,7 +2,7 @@
 define('DB_HOST', 'localhost');
 define('DB_NAME', 'optometria_bd'); // nombre exacto de tu BD
 define('DB_USER', 'root');
-define('DB_PASS', '123456789');
+define('DB_PASS', '');
 define('DB_CHARSET', 'utf8mb4');
 
 try {
