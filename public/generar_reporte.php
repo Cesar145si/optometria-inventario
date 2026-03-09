@@ -1,36 +1,43 @@
 <?php
 // /Celeris/src/views/publicas/generar_reporte.php
 require_once __DIR__ . '/../libs/fpdf/fpdf.php';
-
 require_once __DIR__ . '/../config/database.php';
 
-// CAPTURAR EL MODO Y DATOS (JS envía por POST)
+// 1. CAPTURAR EL MODO Y DATOS (JS envía por POST)
 $modo   = $_POST['modo'] ?? '';
 $inicio = $_POST['inicio'] ?? '';
 $fin    = $_POST['fin'] ?? '';
 $ids    = $_POST['ids'] ?? '';
 
-$query = "SELECT * FROM armazones WHERE 1=1";
+// 2. LÓGICA DE DATOS Y FILTROS
+$query = "
+    SELECT a.*, m.nombre AS nombre_marca, p.nombre AS nombre_proveedor
+    FROM armazones a
+    LEFT JOIN marcas_armazon m ON m.id = a.marca_id
+    LEFT JOIN proveedores p    ON p.id = a.proveedor_id
+    WHERE 1=1
+";
 $params = [];
 
 // APLICAR FILTROS SEGÚN EL MODO
+// Nota: Se agregó "a." antes de created_at para evitar ambigüedades en SQL
 if ($modo === 'mes') {
-    $query .= " AND MONTH(created_at) = MONTH(CURRENT_DATE()) 
-                AND YEAR(created_at) = YEAR(CURRENT_DATE())";
+    $query .= " AND MONTH(a.created_at) = MONTH(CURRENT_DATE()) 
+                AND YEAR(a.created_at) = YEAR(CURRENT_DATE())";
 } 
 elseif ($modo === 'rango' && !empty($inicio) && !empty($fin)) {
-    $query .= " AND created_at BETWEEN ? AND ?";
+    $query .= " AND a.created_at BETWEEN ? AND ?";
     $params[] = $inicio . " 00:00:00";
     $params[] = $fin . " 23:59:59";
 }
 elseif ($modo === 'manual' && !empty($ids)) {
     $listaIds = explode(',', $ids);
     $placeholders = implode(',', array_fill(0, count($listaIds), '?'));
-    $query .= " AND id IN ($placeholders)";
+    $query .= " AND a.id IN ($placeholders)";
     $params = $listaIds;
 }
 
-$query .= " ORDER BY created_at DESC";
+$query .= " ORDER BY a.created_at DESC";
 
 $stmt = $pdo->prepare($query);
 $stmt->execute($params);
@@ -41,9 +48,9 @@ class PDF extends FPDF {
     function Header() {
         $verde_clinica = [45, 114, 53]; // Verde de tu logo
         
-        // Logo (Ajusta la ruta si es necesario)
-        if(file_exists('assets/img/Logo.png')){
-            $this->Image('assets/img/Logo.png', 10, 8, 20);
+        // Logo (Ruta ajustada para asegurar que lo encuentre)
+        if(file_exists(__DIR__ . '/../../public/assets/img/Logo.png')){
+            $this->Image(__DIR__ . '/../../public/assets/img/Logo.png', 10, 8, 20);
         }
 
         $this->SetFont('Arial', 'B', 15);
@@ -96,7 +103,10 @@ if (empty($armazones)) {
         $desc = strlen($a['descripcion']) > 35 ? substr($a['descripcion'], 0, 32) . '...' : $a['descripcion'];
         $pdf->Cell(65, 7, utf8_decode($desc), 1, 0, 'L', $fill);
         
-        $pdf->Cell(30, 7, utf8_decode($a['marca_id']), 1, 0, 'C', $fill);
+        // CORREGIDO: Se imprime el nombre de la marca en lugar del ID
+        $marca = !empty($a['nombre_marca']) ? $a['nombre_marca'] : 'N/A';
+        $pdf->Cell(30, 7, utf8_decode($marca), 1, 0, 'C', $fill);
+        
         $pdf->Cell(35, 7, utf8_decode($a['modelo']), 1, 0, 'C', $fill);
         
         // Colores para el estado

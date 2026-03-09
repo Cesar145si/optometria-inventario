@@ -1,10 +1,25 @@
 <?php
-session_start();
+
 
 if (!isset($_SESSION['usuario_id'])) {
     header('Location: /optometria-inventario/public/index.php?view=login');
     exit;
 }
+
+require_once __DIR__ . '/../../config/database.php';
+
+// ── Cargar permisos disponibles desde BD ─────────────────────────────────────
+$stmtPermisos = $pdo->query("SELECT id, descripcion FROM permisos ORDER BY id");
+$permisosDisponibles = $stmtPermisos->fetchAll();
+
+// ── Cargar usuarios registrados desde BD ─────────────────────────────────────
+$stmtUsuarios = $pdo->query("
+    SELECT u.id, u.nombre, u.apellido_paterno, u.apellido_materno, u.username, u.activo, r.nombre AS rol
+    FROM usuarios u
+    JOIN roles r ON r.id = u.rol_id
+    ORDER BY u.created_at DESC
+");
+$usuarios = $stmtUsuarios->fetchAll();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -28,17 +43,14 @@ if (!isset($_SESSION['usuario_id'])) {
         </a>
     </div>
     <button class="hamburger" id="menuToggle" aria-label="Abrir menú">
-        <span></span>
-        <span></span>
-        <span></span>
+        <span></span><span></span><span></span>
     </button>
     <nav class="mobile-menu" id="mobileMenu">
         <ul>
-            <li><a href="/optometria-inventario/public/index.php?view=inventario">Armazones</a></li>
-            <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=inventario">Inventario de Armazones</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario de Equipos</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=garantias">Garantías</a></li>
-            <li><a href="/optometria-inventario/public/index.php?view=reportes">Reportes</a></li>
-            <li><a href="/optometria-inventario/public/index.php?view=admin" class=active>Usuarios</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=admin" class="active">Usuarios</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=logout">Salir</a></li>
         </ul>
     </nav>
@@ -58,19 +70,25 @@ if (!isset($_SESSION['usuario_id'])) {
         <!-- FORMULARIO NUEVO USUARIO -->
         <div class="col-lg-5">
             <div class="form-card">
-                <div class="form-card-header">
-                    <h5>Nuevo Usuario</h5>
-                </div>
+                <div class="form-card-header"><h5>Nuevo Usuario</h5></div>
                 <div class="form-card-body">
 
                     <p class="section-label">Datos del usuario</p>
 
                     <div class="mb-3">
-                        <label class="form-label">Nombre completo <span class="req">*</span></label>
-                        <input type="text" id="inputNombre" class="form-control custom-input" placeholder="Ej. María González López">
+                        <label class="form-label">Nombre <span class="req">*</span></label>
+                        <input type="text" id="inputNombre" class="form-control custom-input" placeholder="Ej. María">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Alías <span class="req">*</span></label>
+                        <label class="form-label">Apellido Paterno <span class="req">*</span></label>
+                        <input type="text" id="inputApaterno" class="form-control custom-input" placeholder="Ej. González">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Apellido Materno</label>
+                        <input type="text" id="inputAmaterno" class="form-control custom-input" placeholder="Ej. López">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Alías (username) <span class="req">*</span></label>
                         <input type="text" id="inputAlias" class="form-control custom-input" placeholder="Ej. mgonzalez">
                     </div>
                     <div class="mb-3">
@@ -87,39 +105,64 @@ if (!isset($_SESSION['usuario_id'])) {
                                 </svg>
                             </button>
                         </div>
+                        <small class="text-muted">Mínimo 8 caracteres</small>
                     </div>
 
                     <hr class="divider">
                     <p class="section-label">Permisos de acceso</p>
 
+                    <!-- Permisos generados desde BD -->
                     <div class="permisos-grid" id="permisosGrid">
-                        <div class="permiso-grupo">
-                            <p class="permiso-modulo">Armazones</p>
-                            <label class="permiso-check"><input type="checkbox" class="perm-cb" data-modulo="inventario" value="ver"> Ver armazones</label>
-                            <label class="permiso-check"><input type="checkbox" class="perm-cb" data-modulo="inventario" value="editar"> Editar armazones</label>
-                        </div>
-                        <div class="permiso-grupo">
-                            <p class="permiso-modulo">Inventario</p>
-                            <label class="permiso-check"><input type="checkbox" class="perm-cb" data-modulo="inventario" value="ver"> Ver inventario</label>
-                            <label class="permiso-check"><input type="checkbox" class="perm-cb" data-modulo="inventario" value="editar"> Editar inventario</label>
-                        </div>
-                        <div class="permiso-grupo">
-                            <p class="permiso-modulo">Reportes</p>
-                            <label class="permiso-check"><input type="checkbox" class="perm-cb" data-modulo="reportes" value="ver"> Ver reportes</label>
-                        </div>
-                        <div class="permiso-grupo">
-                            <p class="permiso-modulo">Usuarios</p>
-                            <label class="permiso-check"><input type="checkbox" class="perm-cb" data-modulo="usuarios" value="gestionar"> Gestionar usuarios</label>
-                        </div>
-                        <div class="permiso-grupo">
-                            <p class="permiso-modulo">Garantías</p>
-                            <label class="permiso-check"><input type="checkbox" class="perm-cb" data-modulo="garantias" value="gestionar"> Gestionar garantías</label>
-                        </div>
+                        <?php
+                        // Agrupar los permisos por módulo para mostrarlos igual que el diseño original
+                        $grupos = [
+                            'Armazones'  => ['ver_armazones','editar_armazones'],
+                            'Inventario' => ['ver_inventario','editar_inventario'],
+                            'Reportes'   => ['ver_reportes'],
+                            'Usuarios'   => ['gestionar_usuarios'],
+                            'Garantías'  => ['gestionar_garantias'],
+                        ];
+                        $etiquetas = [
+                            'ver_armazones'      => 'Ver armazones',
+                            'editar_armazones'   => 'Editar armazones',
+                            'ver_inventario'     => 'Ver inventario',
+                            'editar_inventario'  => 'Editar inventario',
+                            'ver_reportes'       => 'Ver reportes',
+                            'gestionar_usuarios' => 'Gestionar usuarios',
+                            'gestionar_garantias'=> 'Gestionar garantías',
+                        ];
+                        // Indexar permisos de BD por descripcion → id
+                        $permisosIdx = [];
+                        foreach ($permisosDisponibles as $p) {
+                            $permisosIdx[$p['descripcion']] = $p['id'];
+                        }
+
+                        foreach ($grupos as $modulo => $lista): ?>
+                            <div class="permiso-grupo">
+                                <p class="permiso-modulo"><?= htmlspecialchars($modulo) ?></p>
+                                <?php foreach ($lista as $desc):
+                                    $pid = $permisosIdx[$desc] ?? null;
+                                    if ($pid === null) continue; // permiso no seedeado aún
+                                ?>
+                                <label class="permiso-check">
+                                    <input type="checkbox" class="perm-cb"
+                                           name="permisos[]"
+                                           value="<?= $pid ?>"
+                                           data-desc="<?= htmlspecialchars($desc) ?>">
+                                    <?= htmlspecialchars($etiquetas[$desc] ?? $desc) ?>
+                                </label>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <div id="advertenciaPermisos" class="alert alert-warning py-2 mt-3 d-none" role="alert">
+                         No seleccionaste ningún permiso. El usuario no podrá ver ninguna sección.
                     </div>
 
                     <div class="d-flex gap-2 mt-4">
                         <button class="btn btn-outline-secondary flex-fill" onclick="limpiarFormulario()">Limpiar</button>
-                        <button class="btn btn-guardar flex-fill" onclick="guardarUsuario()">Guardar Usuario</button>
+                        <button class="btn btn-guardar flex-fill" id="btnGuardar" onclick="guardarUsuario()">Guardar Usuario</button>
                     </div>
                 </div>
             </div>
@@ -130,7 +173,7 @@ if (!isset($_SESSION['usuario_id'])) {
             <div class="form-card">
                 <div class="form-card-header">
                     <h5>Usuarios Registrados</h5>
-                    <span class="badge-count" id="userCount">3</span>
+                    <span class="badge-count" id="userCount"><?= count($usuarios) ?></span>
                 </div>
                 <div class="form-card-body p-0">
                     <div class="search-bar-wrap">
@@ -143,29 +186,48 @@ if (!isset($_SESSION['usuario_id'])) {
                                 <tr>
                                     <th>Usuario</th>
                                     <th>Alías</th>
+                                    <th>Rol</th>
                                     <th>Estado</th>
                                     <th></th>
                                 </tr>
                             </thead>
                             <tbody id="userTableBody">
-                                <tr>
-                                    <td><div class="user-cell"><div class="user-avatar" style="background:#c8e6c9;color:#2e7d32">MG</div><p class="user-name">María González</p></div></td>
-                                    <td><span class="user-alias">mgonzalez</span></td>
-                                    <td><span class="estado-badge activo">Activo</span></td>
-                                    <td><div class="action-btns"><button class="btn-accion editar" title="Editar">✏️</button><button class="btn-accion eliminar" title="Eliminar" onclick="eliminarFila(this)">🗑️</button></div></td>
+                                <?php foreach ($usuarios as $u):
+                                    $nombre_completo = trim($u['nombre'] . ' ' . $u['apellido_paterno'] . ' ' . $u['apellido_materno']);
+                                    $iniciales = mb_strtoupper(mb_substr($u['nombre'] ?? '', 0, 1) . mb_substr($u['apellido_paterno'] ?? '', 0, 1));
+                                    $colores = [
+                                        ['bg'=>'#c8e6c9','fg'=>'#2e7d32'],
+                                        ['bg'=>'#bbdefb','fg'=>'#1565c0'],
+                                        ['bg'=>'#ffe0b2','fg'=>'#e65100'],
+                                        ['bg'=>'#f3e5f5','fg'=>'#6a1b9a'],
+                                        ['bg'=>'#fce4ec','fg'=>'#c62828'],
+                                    ];
+                                    $c = $colores[$u['id'] % count($colores)];
+                                    $estadoClass = $u['activo'] ? 'activo' : 'inactivo';
+                                    $estadoLabel = $u['activo'] ? 'Activo' : 'Inactivo';
+                                ?>
+                                <tr data-id="<?= $u['id'] ?>">
+                                    <td>
+                                        <div class="user-cell">
+                                            <div class="user-avatar" style="background:<?= $c['bg'] ?>;color:<?= $c['fg'] ?>">
+                                                <?= htmlspecialchars($iniciales) ?>
+                                            </div>
+                                            <p class="user-name"><?= htmlspecialchars($nombre_completo) ?></p>
+                                        </div>
+                                    </td>
+                                    <td><span class="user-alias"><?= htmlspecialchars($u['username']) ?></span></td>
+                                    <td><span class="badge bg-secondary"><?= htmlspecialchars($u['rol']) ?></span></td>
+                                    <td><span class="estado-badge <?= $estadoClass ?>"><?= $estadoLabel ?></span></td>
+                                    <td>
+                                        <div class="action-btns">
+                                            <button class="btn-accion eliminar" title="Desactivar"
+                                                onclick="toggleUsuario(this, <?= $u['id'] ?>, <?= $u['activo'] ?>)">
+                                                <?= $u['activo'] ? '🚫' : '✅' ?>
+                                            </button>
+                                        </div>
+                                    </td>
                                 </tr>
-                                <tr>
-                                    <td><div class="user-cell"><div class="user-avatar" style="background:#bbdefb;color:#1565c0">JR</div><p class="user-name">José Ramírez</p></div></td>
-                                    <td><span class="user-alias">jramirez</span></td>
-                                    <td><span class="estado-badge activo">Activo</span></td>
-                                    <td><div class="action-btns"><button class="btn-accion editar" title="Editar">✏️</button><button class="btn-accion eliminar" title="Eliminar" onclick="eliminarFila(this)">🗑️</button></div></td>
-                                </tr>
-                                <tr>
-                                    <td><div class="user-cell"><div class="user-avatar" style="background:#ffe0b2;color:#e65100">LP</div><p class="user-name">Laura Pérez</p></div></td>
-                                    <td><span class="user-alias">lperez</span></td>
-                                    <td><span class="estado-badge inactivo">Inactivo</span></td>
-                                    <td><div class="action-btns"><button class="btn-accion editar" title="Editar">✏️</button><button class="btn-accion eliminar" title="Eliminar" onclick="eliminarFila(this)">🗑️</button></div></td>
-                                </tr>
+                                <?php endforeach; ?>
                             </tbody>
                         </table>
                     </div>
@@ -179,9 +241,9 @@ if (!isset($_SESSION['usuario_id'])) {
 <div class="toast-notif" id="toast"></div>
 
 <script>
+// ── Menú hamburguesa ─────────────────────────────────────────────────────────
 const toggle = document.getElementById("menuToggle");
 const menu   = document.getElementById("mobileMenu");
-
 toggle.addEventListener("click", (e) => {
     e.stopPropagation();
     menu.classList.toggle("show");
@@ -194,6 +256,7 @@ document.addEventListener("click", (e) => {
     }
 });
 
+// ── Toggle contraseña ────────────────────────────────────────────────────────
 function togglePass() {
     const input      = document.getElementById("passInput");
     const ojoAbierto = document.getElementById("iconoOjoAbierto");
@@ -209,35 +272,145 @@ function togglePass() {
     }
 }
 
-function guardarUsuario() {
-    const nombre = document.getElementById("inputNombre").value.trim();
-    const alias  = document.getElementById("inputAlias").value.trim();
-    const pass   = document.getElementById("passInput").value.trim();
-    if (!nombre || !alias || !pass) { showToast("⚠️ Completa todos los campos obligatorios"); return; }
-    const iniciales = nombre.split(" ").map(p => p[0]).slice(0,2).join("").toUpperCase();
+// ── Guardar usuario (fetch → guardar_usuario.php) ─────────────────────────────
+async function guardarUsuario() {
+    const nombre    = document.getElementById("inputNombre").value.trim();
+    const apaterno  = document.getElementById("inputApaterno").value.trim();
+    const amaterno  = document.getElementById("inputAmaterno").value.trim();
+    const alias     = document.getElementById("inputAlias").value.trim();
+    const password  = document.getElementById("passInput").value.trim();
+
+    if (!nombre || !apaterno || !alias || !password) {
+        showToast(" Completa todos los campos obligatorios");
+        return;
+    }
+    if (password.length < 8) {
+        showToast(" La contraseña debe tener al menos 8 caracteres");
+        return;
+    }
+
+    const checks = document.querySelectorAll(".perm-cb:checked");
+    const adv    = document.getElementById("advertenciaPermisos");
+
+    if (checks.length === 0) {
+        adv.classList.remove("d-none");
+        return;
+    }
+    adv.classList.add("d-none");
+    // Construir FormData
+    const fd = new FormData();
+    fd.append("nombre",           nombre);
+    fd.append("apellido_paterno", apaterno);
+    fd.append("apellido_materno", amaterno);
+    fd.append("username",         alias);
+    fd.append("password",         password);
+    checks.forEach(cb => fd.append("permisos[]", cb.value));
+
+    const btn = document.getElementById("btnGuardar");
+    btn.disabled = true;
+    btn.textContent = "Guardando…";
+
+    try {
+        const res  = await fetch("/optometria-inventario/public/index.php?view=guardar_usuario", {
+            method: "POST",
+            body: fd
+        });
+        const data = await res.json();
+
+        if (data.ok) {
+            showToast("✅ " + data.msg);
+            agregarFilaTabla(data.usuario);
+            limpiarFormulario();
+        } else {
+            showToast("❌ " + data.msg);
+        }
+    } catch(e) {
+        showToast("❌ Error de conexión");
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Guardar Usuario";
+    }
+}
+
+// ── Agregar fila en tabla sin recargar ────────────────────────────────────────
+function agregarFilaTabla(u) {
     const colores = [
         {bg:"#c8e6c9",fg:"#2e7d32"},{bg:"#bbdefb",fg:"#1565c0"},
         {bg:"#ffe0b2",fg:"#e65100"},{bg:"#f3e5f5",fg:"#6a1b9a"},{bg:"#fce4ec",fg:"#c62828"}
     ];
-    const c = colores[Math.floor(Math.random() * colores.length)];
+    const c = colores[u.id % colores.length];
+    const iniciales = u.nombre.split(" ").map(p => p[0]).slice(0,2).join("").toUpperCase();
     const tbody = document.getElementById("userTableBody");
     const tr = document.createElement("tr");
+    tr.dataset.id = u.id;
     tr.innerHTML = `
-        <td><div class="user-cell"><div class="user-avatar" style="background:${c.bg};color:${c.fg}">${iniciales}</div><p class="user-name">${nombre}</p></div></td>
-        <td><span class="user-alias">${alias}</span></td>
+        <td><div class="user-cell">
+            <div class="user-avatar" style="background:${c.bg};color:${c.fg}">${iniciales}</div>
+            <p class="user-name">${u.nombre}</p>
+        </div></td>
+        <td><span class="user-alias">${u.alias}</span></td>
+        <td><span class="badge bg-secondary">invitado</span></td>
         <td><span class="estado-badge activo">Activo</span></td>
-        <td><div class="action-btns"><button class="btn-accion editar" title="Editar">✏️</button><button class="btn-accion eliminar" title="Eliminar" onclick="eliminarFila(this)">🗑️</button></div></td>`;
-    tbody.appendChild(tr);
+        <td><div class="action-btns">
+            <button class="btn-accion eliminar" title="Desactivar"
+                onclick="toggleUsuario(this, ${u.id}, 1)">🚫</button>
+        </div></td>`;
+    tbody.insertBefore(tr, tbody.firstChild);
     actualizarConteo();
-    showToast("✅ Usuario guardado correctamente");
-    limpiarFormulario();
 }
 
-function eliminarFila(btn) { btn.closest("tr").remove(); actualizarConteo(); showToast("🗑️ Usuario eliminado"); }
-function actualizarConteo() { document.getElementById("userCount").textContent = document.querySelectorAll("#userTableBody tr").length; }
-function limpiarFormulario() { ["inputNombre","inputAlias","passInput"].forEach(id => { document.getElementById(id).value = ""; }); document.querySelectorAll(".perm-cb").forEach(cb => { cb.checked = false; }); }
-function filtrarUsuarios() { const query = document.getElementById("searchInput").value.toLowerCase(); document.querySelectorAll("#userTableBody tr").forEach(row => { row.style.display = row.textContent.toLowerCase().includes(query) ? "" : "none"; }); }
-function showToast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 3000); }
+// ── Activar / Desactivar usuario ─────────────────────────────────────────────
+async function toggleUsuario(btn, id, estadoActual) {
+    const nuevoEstado = estadoActual ? 0 : 1;
+    const accion      = nuevoEstado ? "activar" : "desactivar";
+
+    if (!confirm(`¿Seguro que quieres ${accion} este usuario?`)) return;
+
+    try {
+        const fd = new FormData();
+        fd.append("id",     id);
+        fd.append("activo", nuevoEstado);
+        const res  = await fetch("/optometria-inventario/public/index.php?view=toggle_usuario", {
+            method: "POST",
+            body: fd
+        });
+        const data = await res.json();
+        if (data.ok) {
+            const tr = btn.closest("tr");
+            const badge = tr.querySelector(".estado-badge");
+            badge.className = "estado-badge " + (nuevoEstado ? "activo" : "inactivo");
+            badge.textContent = nuevoEstado ? "Activo" : "Inactivo";
+            btn.textContent = nuevoEstado ? "🚫" : "✅";
+            btn.setAttribute("onclick", `toggleUsuario(this, ${id}, ${nuevoEstado})`);
+            showToast("✅ Usuario " + (nuevoEstado ? "activado" : "desactivado"));
+        } else {
+            showToast("No se le dieron permisos al invitado" );
+        }
+    } catch(e) {
+        showToast("❌ Error de conexión");
+    }
+}
+
+function actualizarConteo() {
+    document.getElementById("userCount").textContent = document.querySelectorAll("#userTableBody tr").length;
+}
+function limpiarFormulario() {
+    ["inputNombre","inputApaterno","inputAmaterno","inputAlias","passInput"].forEach(id => { document.getElementById(id).value = ""; });
+    document.querySelectorAll(".perm-cb").forEach(cb => { cb.checked = false; });
+    document.getElementById("advertenciaPermisos").classList.add("d-none");
+}
+function filtrarUsuarios() {
+    const q = document.getElementById("searchInput").value.toLowerCase();
+    document.querySelectorAll("#userTableBody tr").forEach(row => {
+        row.style.display = row.textContent.toLowerCase().includes(q) ? "" : "none";
+    });
+}
+function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 3500);
+}
 </script>
 </body>
 </html>

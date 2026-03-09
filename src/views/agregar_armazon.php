@@ -1,5 +1,5 @@
 <?php
-session_start();
+
 
 
 if (!isset($_SESSION['usuario_id'])) {
@@ -67,7 +67,6 @@ function showReason(checked) {
                 <li><a href="/optometria-inventario/public/index.php?view=inventario">Armazones</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=garantias">Garantías</a></li>
-            <li><a href="/optometria-inventario/public/index.php?view=reportes">Reportes</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=admin">Usuarios</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=logout">Salir</a></li>
             </ul>

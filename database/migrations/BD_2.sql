@@ -1,31 +1,36 @@
+DROP DATABASE IF EXISTS optometria_bd;
+CREATE DATABASE optometria_bd;
+USE optometria_bd;
 
 -- ROLES
 CREATE TABLE roles (
-    id INT PRIMARY KEY AUTO_INCREMENT,
+    id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(50) NOT NULL UNIQUE
 );
 
 -- PERMISOS
 CREATE TABLE permisos (
-    id INT PRIMARY KEY AUTO_INCREMENT,
+    id INT AUTO_INCREMENT PRIMARY KEY,
     descripcion VARCHAR(255)
 );
 
 -- USUARIOS
 CREATE TABLE usuarios (
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    username VARCHAR(80) NOT NULL UNIQUE,
-    password_hash VARCHAR(255) NOT NULL,
-    nombre_completo VARCHAR(150),
-    rol_id INT NOT NULL,
-    activo TINYINT(1) DEFAULT 1,
-    creado_por INT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (rol_id) REFERENCES roles(id),
+    id               INT PRIMARY KEY AUTO_INCREMENT,
+    username         VARCHAR(50)  NOT NULL UNIQUE,
+    password_hash    VARCHAR(255) NOT NULL,
+    nombre           VARCHAR(30),
+    apellido_paterno VARCHAR(30),
+    apellido_materno VARCHAR(30),
+    rol_id           INT NOT NULL,
+    activo           TINYINT(1) DEFAULT 1,
+    creado_por       INT,
+    created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (rol_id)     REFERENCES roles(id),
     FOREIGN KEY (creado_por) REFERENCES usuarios(id)
 );
 
--- TABLA PUENTE: USUARIO ↔ PERMISOS
+-- TABLA  USUARIO -- PERMISOS
 CREATE TABLE usuario_permisos (
     usuario_id INT NOT NULL,
     permiso_id INT NOT NULL,
@@ -34,7 +39,7 @@ CREATE TABLE usuario_permisos (
     FOREIGN KEY (permiso_id) REFERENCES permisos(id)
 );
 
--- MARCAS (propuesta compañero, válida)
+-- MARCAS 
 CREATE TABLE marcas_armazon (
     id INT PRIMARY KEY AUTO_INCREMENT,
     nombre VARCHAR(100) NOT NULL UNIQUE
@@ -46,15 +51,24 @@ CREATE TABLE marcas_equipos (
     nombre VARCHAR(100) NOT NULL UNIQUE
 );
 
--- PROVEEDORES (propuesta compañero, válida)
 CREATE TABLE proveedores (
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    nombre VARCHAR(150) NOT NULL,
--- CONTACTO no m queda a mi Diego del todo claro, lo dejo como VARCHAR por ahora, pero si se refiere a una persona de contacto, podríamos hacer una tabla aparte de contactos y relacionarla con proveedores. Por simplicidad, lo dejo como un campo en proveedores.
-    contacto VARCHAR(100),
-    telefono VARCHAR(20),
-    email VARCHAR(120),
+    id        INT PRIMARY KEY AUTO_INCREMENT,
+    nombre    VARCHAR(150) NOT NULL,
+    telefono  VARCHAR(20),
+    email     VARCHAR(120),
     direccion TEXT
+);
+
+CREATE TABLE contactos_proveedor (
+    id           INT PRIMARY KEY AUTO_INCREMENT,
+    proveedor_id INT NOT NULL,
+    nombre       VARCHAR(80),
+    apellido_paterno VARCHAR(80),
+    apellido_materno VARCHAR(80),
+    puesto       VARCHAR(80),
+    telefono     VARCHAR(20),
+    email        VARCHAR(120),
+    FOREIGN KEY (proveedor_id) REFERENCES proveedores(id)
 );
 
 -- ARMAZONES
@@ -69,7 +83,7 @@ CREATE TABLE armazones (
     proveedor_id INT,
     tiene_garantia TINYINT(1) DEFAULT 0,
     cantidad_stock INT DEFAULT 0,
-    costo VARCHAR(100),
+    costo DECIMAL(10,2),
     -- Estado como ENUM, no tabla separada
     estado ENUM('disponible','dañado','en_garantia','baja') DEFAULT 'disponible',
     created_by INT,
@@ -80,9 +94,6 @@ CREATE TABLE armazones (
     FOREIGN KEY (created_by) REFERENCES usuarios(id)
 );
 
--- LLEGADA DE ARMAZONES (propuesta compañero — reinterpretada como entradas)
--- Se registra dentro de movimientos_inventario con tipo_movimiento='entrada'
--- No necesita tabla propia
 
 -- CATEGORÍAS DE INMOBILIARIO
 CREATE TABLE categorias_inmobiliario (
@@ -131,7 +142,7 @@ CREATE TABLE equipos_clinicos (
     FOREIGN KEY (created_by) REFERENCES usuarios(id)
 );
 
--- FOLIOS DE GARANTÍA (propuesta compañero: Garantia — expandida con flujo de estados)
+-- FOLIOS DE GARANTÍA
 CREATE TABLE folios_garantia (
     id INT PRIMARY KEY AUTO_INCREMENT,
     folio VARCHAR(30) NOT NULL UNIQUE,       -- GRT-2026-00001
@@ -154,7 +165,7 @@ CREATE TABLE folios_garantia (
     FOREIGN KEY (creado_por) REFERENCES usuarios(id)
 );
 
--- MOVIMIENTOS DE INVENTARIO (fuente de reportes — absorbe llegada_armazones)
+-- MOVIMIENTOS DE INVENTARIO
 CREATE TABLE movimientos_inventario (
     id INT PRIMARY KEY AUTO_INCREMENT,
     tipo_item ENUM('armazon','inmobiliario','equipo_clinico') NOT NULL,

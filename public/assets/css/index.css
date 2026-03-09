@@ -79,15 +79,17 @@ body {
 }
 
 /*Ojo*/
-.input-group button {
+.input-group .btn {
     background-color: #f1f1f1;
     border: none;
 }
 
-.input-group button:hover {
+.input-group .btn:hover {
     background-color: #e2e2e2;
 }
 
 .img_logo{
-    text-align: center;
+    width: 180px;
+    height: auto;
+    margin-bottom: 10px;
 }

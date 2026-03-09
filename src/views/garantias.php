@@ -1,3 +1,163 @@
+<?php
+/**
+ * garantias.php
+ * =============
+ * Vista principal de Garantías — Armazones.
+ *
+ * UBICACIÓN: /src/views/garantias.php
+ *
+ * ¿CÓMO FUNCIONA ESTA PÁGINA?
+ * Este archivo se carga a través de index.php (?view=garantias). index.php
+ * ya se encarga de iniciar la sesión y verificar permisos, por lo que aquí
+ * solo necesitamos una verificación de sesión como segunda capa de seguridad.
+ *
+ * ESTRUCTURA:
+ * 1. BLOQUE PHP — Consultas a la BD, filtros, estadísticas.
+ * 2. HTML — Estructura visual (header, filtros, tabla, modal, panel lateral).
+ * 3. JS MÍNIMO — Solo para interacciones de UI que no pueden hacerse con PHP:
+ *    menú hamburguesa, abrir/cerrar modal, panel lateral, llamadas fetch().
+ *
+ * PATRÓN SEGUIDO: Igual que inventario.php y admin.php
+ */
+
+// ── 1. VERIFICACIÓN DE SESIÓN ───────────────────────────────────────────────
+if (!isset($_SESSION['usuario_id'])) {
+    header('Location: /optometria-inventario/public/index.php?view=login');
+    exit;
+}
+
+// ── 2. CONEXIÓN A BASE DE DATOS ─────────────────────────────────────────────
+require_once __DIR__ . '/../../config/database.php';
+
+// ── 3. CONSULTAR FOLIOS DE GARANTÍA ─────────────────────────────────────────
+// LEFT JOIN con armazones, marcas_armazon y proveedores para nombres legibles.
+try {
+    $query = "
+        SELECT
+            fg.id,
+            fg.folio,
+            fg.motivo,
+            fg.estado,
+            fg.fecha_apertura,
+            fg.fecha_resolucion,
+            fg.resolucion,
+            fg.armazon_id,
+            fg.proveedor_id,
+            a.modelo       AS nombre_armazon,
+            a.codigo       AS codigo_armazon,
+            ma.nombre      AS nombre_marca,
+            p.nombre       AS nombre_proveedor
+        FROM folios_garantia fg
+        LEFT JOIN armazones a       ON a.id  = fg.armazon_id
+        LEFT JOIN marcas_armazon ma ON ma.id = a.marca_id
+        LEFT JOIN proveedores p     ON p.id  = fg.proveedor_id
+        WHERE 1=1
+    ";
+    $params = [];
+
+    // ── 3a. FILTRO DE BÚSQUEDA ──────────────────────────────────────────────
+    if (!empty($_GET['buscar'])) {
+        $busqueda = '%' . $_GET['buscar'] . '%';
+        $query .= " AND (fg.folio LIKE :b1 OR a.modelo LIKE :b2 OR fg.motivo LIKE :b3 OR p.nombre LIKE :b4)";
+        $params['b1'] = $busqueda;
+        $params['b2'] = $busqueda;
+        $params['b3'] = $busqueda;
+        $params['b4'] = $busqueda;
+    }
+
+    // ── 3b. FILTRO POR PROVEEDOR ────────────────────────────────────────────
+    if (!empty($_GET['proveedor'])) {
+        $query .= " AND fg.proveedor_id = :prov";
+        $params['prov'] = intval($_GET['proveedor']);
+    }
+
+    $query .= " ORDER BY fg.fecha_apertura DESC, fg.id DESC";
+
+    $stmt = $pdo->prepare($query);
+    $stmt->execute($params);
+    $garantias = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+}
+catch (PDOException $e) {
+    $garantias = [];
+}
+
+// ── 4. CALCULAR ESTADÍSTICAS ────────────────────────────────────────────────
+$cnt_abierto = count(array_filter($garantias, function ($g) {
+    return $g['estado'] === 'abierto'; }));
+$cnt_enviado = count(array_filter($garantias, function ($g) {
+    return $g['estado'] === 'enviado_proveedor'; }));
+$cnt_resuelto = count(array_filter($garantias, function ($g) {
+    return $g['estado'] === 'resuelto'; }));
+$cnt_rechazado = count(array_filter($garantias, function ($g) {
+    return $g['estado'] === 'rechazado'; }));
+
+// ── 5. CONSULTAR ARMAZONES PARA EL SELECT DEL MODAL ────────────────────────
+try {
+    $stmtArm = $pdo->query("
+        SELECT a.id, a.modelo, ma.nombre AS marca
+        FROM armazones a
+        LEFT JOIN marcas_armazon ma ON ma.id = a.marca_id
+        ORDER BY a.modelo
+    ");
+    $armazones = $stmtArm->fetchAll(PDO::FETCH_ASSOC);
+}
+catch (PDOException $e) {
+    $armazones = [];
+}
+
+// ── 6. CONSULTAR PROVEEDORES PARA LOS SELECT ───────────────────────────────
+try {
+    $stmtProv = $pdo->query("SELECT id, nombre FROM proveedores ORDER BY nombre");
+    $proveedores = $stmtProv->fetchAll(PDO::FETCH_ASSOC);
+}
+catch (PDOException $e) {
+    $proveedores = [];
+}
+
+// ── 7. GENERAR SIGUIENTE FOLIO AUTOMÁTICAMENTE ─────────────────────────────
+$anio = date('Y');
+try {
+    $stmtFolio = $pdo->prepare("
+        SELECT MAX(CAST(SUBSTRING_INDEX(folio, '-', -1) AS UNSIGNED)) AS max_num
+        FROM folios_garantia
+        WHERE folio LIKE :prefijo
+    ");
+    $stmtFolio->execute(['prefijo' => "GRT-{$anio}-%"]);
+    $rowFolio = $stmtFolio->fetch();
+    $sigNum = ($rowFolio && $rowFolio['max_num']) ? intval($rowFolio['max_num']) + 1 : 1;
+}
+catch (PDOException $e) {
+    $sigNum = 1;
+}
+$siguienteFolio = "GRT-{$anio}-" . str_pad($sigNum, 5, '0', STR_PAD_LEFT);
+
+// ── 8. MAPAS DE ETIQUETAS Y CLASES CSS POR ESTADO ──────────────────────────
+$etiquetas_estado = [
+    'abierto' => 'Abierto',
+    'enviado_proveedor' => 'Con proveedor',
+    'resuelto' => 'Resuelto',
+    'rechazado' => 'Rechazado',
+];
+$clases_estado = [
+    'abierto' => 'abierto',
+    'enviado_proveedor' => 'enviado',
+    'resuelto' => 'resuelto',
+    'rechazado' => 'rechazado',
+];
+
+// ── 9. FUNCIÓN AUXILIAR: FORMATEAR FECHA ────────────────────────────────────
+$meses_es = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+function formatearFecha($fecha, $meses)
+{
+    if (!$fecha)
+        return '—';
+    $ts = strtotime($fecha);
+    if ($ts === false)
+        return '—';
+    return date('d', $ts) . ' ' . $meses[intval(date('m', $ts)) - 1] . ' ' . date('Y', $ts);
+}
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -8,6 +168,20 @@
 <link rel="stylesheet" href="/optometria-inventario/public/assets/css/materiales.css">
 <link rel="stylesheet" href="/optometria-inventario/public/assets/css/administrador.css">
 <link rel="stylesheet" href="/optometria-inventario/public/assets/css/garantias.css">
+<style>
+    .estado-badge {
+        display: inline-block;
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 20px;
+        text-transform: capitalize;
+    }
+    .estado-badge.abierto   { background: #e8f5e9; color: #2e7d32; }
+    .estado-badge.enviado   { background: #f3e5f5; color: #6a1b9a; }
+    .estado-badge.resuelto  { background: #e3f2fd; color: #1565c0; }
+    .estado-badge.rechazado { background: #fce4ec; color: #c62828; }
+</style>
 </head>
 <body>
 
@@ -20,26 +194,23 @@
         </a>
     </div>
     <button class="hamburger" id="menuToggle" aria-label="Abrir menú">
-        <span></span>
-        <span></span>
-        <span></span>
+        <span></span><span></span><span></span>
     </button>
     <nav class="mobile-menu" id="mobileMenu">
         <ul>
-            <li><a href="/optometria-inventario/public/index.php?view=inventario">Armazones</a></li>
-            <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=inventario">Inventario de Armazones</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario de Equipos</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=garantias" class=active>Garantías</a></li>
-            <li><a href="/optometria-inventario/public/index.php?view=reportes">Reportes</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=admin">Usuarios</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=logout">Salir</a></li>
         </ul>
     </nav>
 </header>
 
-<!-- CONTENIDO PRINCIPAL  -->
+<!-- CONTENIDO PRINCIPAL -->
 <div class="container py-5">
 
-    <!-- TÍTULO -->
+    <!-- TÍTULO + BOTÓN NUEVO FOLIO -->
     <div class="page-title-row">
         <div>
             <h2 class="page-title">Garantías — Armazones</h2>
@@ -48,28 +219,63 @@
         <button class="btn btn-guardar px-4" onclick="abrirModal()">＋ Nuevo Folio</button>
     </div>
 
-    <!-- FILTROS -->
-    <div class="filters-bar">
-        <div class="search-box">
-            <span class="search-icon">🔍</span>
-            <input type="text" id="searchGrt" class="form-control custom-input"
-                   placeholder="Buscar por folio, armazón, motivo…"
-                   oninput="filtrarTabla()">
+    <!-- TARJETAS DE ESTADÍSTICAS -->
+    <div class="stats-row">
+        <div class="stat-card" style="--stat-color: #2e7d32">
+            <div class="stat-label">Abiertos</div>
+            <div class="stat-value"><?php echo $cnt_abierto; ?></div>
+            <div class="stat-hint">folios pendientes</div>
         </div>
-        <select class="filter-select" id="filtroProveedor" onchange="filtrarTabla()">
-            <option value="">Todos los proveedores</option>
-            <option>Essilor México</option>
-            <option>Safilo Group</option>
-            <option>Marchon</option>
-            <option>Luxottica</option>
-        </select>
+        <div class="stat-card" style="--stat-color: #6a1b9a">
+            <div class="stat-label">Con proveedor</div>
+            <div class="stat-value"><?php echo $cnt_enviado; ?></div>
+            <div class="stat-hint">enviados</div>
+        </div>
+        <div class="stat-card" style="--stat-color: #1565c0">
+            <div class="stat-label">Resueltos</div>
+            <div class="stat-value"><?php echo $cnt_resuelto; ?></div>
+            <div class="stat-hint">garantías cerradas</div>
+        </div>
+        <div class="stat-card" style="--stat-color: #c62828">
+            <div class="stat-label">Rechazados</div>
+            <div class="stat-value"><?php echo $cnt_rechazado; ?></div>
+            <div class="stat-hint">no procedentes</div>
+        </div>
     </div>
+
+    <!-- BARRA DE FILTROS -->
+    <form method="GET" action="/optometria-inventario/public/index.php">
+        <input type="hidden" name="view" value="garantias">
+        <div class="filters-bar">
+            <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input type="text" name="buscar" class="form-control custom-input"
+                       placeholder="Buscar por folio, armazón, motivo…"
+                       value="<?php echo htmlspecialchars($_GET['buscar'] ?? ''); ?>">
+            </div>
+            <select class="filter-select" name="proveedor" onchange="this.form.submit()">
+                <option value="">Todos los proveedores</option>
+                <?php foreach ($proveedores as $prov): ?>
+                    <option value="<?php echo $prov['id']; ?>"
+                        <?php echo(isset($_GET['proveedor']) && $_GET['proveedor'] == $prov['id']) ? 'selected' : ''; ?>>
+                        <?php echo htmlspecialchars($prov['nombre']); ?>
+                    </option>
+                <?php
+endforeach; ?>
+            </select>
+            <button type="submit" class="btn btn-guardar btn-sm px-3">Buscar</button>
+            <?php if (!empty($_GET['buscar']) || !empty($_GET['proveedor'])): ?>
+                <a href="/optometria-inventario/public/index.php?view=garantias" class="btn btn-outline-secondary btn-sm">Limpiar</a>
+            <?php
+endif; ?>
+        </div>
+    </form>
 
     <!-- TABLA DE FOLIOS -->
     <div class="grt-table-wrap">
         <div class="grt-table-head">
             <span class="grt-table-title">Folios registrados</span>
-            <span class="grt-table-count" id="tableCount">Mostrando 8 registros</span>
+            <span class="grt-table-count">Mostrando <?php echo count($garantias); ?> registros</span>
         </div>
         <div class="table-responsive">
             <table class="grt-table">
@@ -85,159 +291,52 @@
                     </tr>
                 </thead>
                 <tbody id="grtTableBody">
-
-                    <tr data-estado="abierto" data-proveedor="Essilor México"
-                        onclick="abrirDetalle('GRT-2026-00008','Ray-Ban RB5154','Luxottica Group','Bisagra desprendida tras uso normal. Defecto de fábrica en soldadura.','abierto','Essilor México','20 Feb 2026','—')">
-                        <td><span class="folio-code">GRT-2026-00008</span></td>
-                        <td>
-                            <div class="armazon-model">Ray-Ban RB5154</div>
-                            <div class="armazon-brand">Luxottica Group</div>
-                        </td>
-                        <td><div class="motivo-cell">Bisagra desprendida tras uso normal</div></td>
-                        <td><span class="proveedor-tag">Essilor México</span></td>
-                        <td class="fecha-cell">20 Feb 2026</td>
-                        <td class="fecha-cell">—</td>
-                        <td>
-                            <div class="action-btns" onclick="event.stopPropagation()">
-                                <button class="btn-accion editar"   title="Editar">✏️</button>
-                                <button class="btn-accion eliminar" title="Eliminar" onclick="eliminarFila(this)">🗑️</button>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <tr data-estado="enviado" data-proveedor="Marchon"
-                        onclick="abrirDetalle('GRT-2026-00007','Oakley OX8046','EssilorLuxottica','Varilla izquierda fisurada sin impacto. Posible daño en manufactura.','enviado','Marchon','12 Feb 2026','—')">
-                        <td><span class="folio-code">GRT-2026-00007</span></td>
-                        <td>
-                            <div class="armazon-model">Oakley OX8046</div>
-                            <div class="armazon-brand">EssilorLuxottica</div>
-                        </td>
-                        <td><div class="motivo-cell">Varilla izquierda fisurada sin impacto</div></td>
-                        <td><span class="proveedor-tag">Marchon</span></td>
-                        <td class="fecha-cell">12 Feb 2026</td>
-                        <td class="fecha-cell">—</td>
-                        <td>
-                            <div class="action-btns" onclick="event.stopPropagation()">
-                                <button class="btn-accion editar"   title="Editar">✏️</button>
-                                <button class="btn-accion eliminar" title="Eliminar" onclick="eliminarFila(this)">🗑️</button>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <tr data-estado="abierto" data-proveedor="Safilo Group"
-                        onclick="abrirDetalle('GRT-2026-00006','Guess GU2755','Safilo Group','Recubrimiento de acetato descascarándose en frontal tras 3 semanas de uso.','abierto','Safilo Group','10 Feb 2026','—')">
-                        <td><span class="folio-code">GRT-2026-00006</span></td>
-                        <td>
-                            <div class="armazon-model">Guess GU2755</div>
-                            <div class="armazon-brand">Safilo Group</div>
-                        </td>
-                        <td><div class="motivo-cell">Recubrimiento descascarándose en frontal</div></td>
-                        <td><span class="proveedor-tag">Safilo Group</span></td>
-                        <td class="fecha-cell">10 Feb 2026</td>
-                        <td class="fecha-cell">—</td>
-                        <td>
-                            <div class="action-btns" onclick="event.stopPropagation()">
-                                <button class="btn-accion editar"   title="Editar">✏️</button>
-                                <button class="btn-accion eliminar" title="Eliminar" onclick="eliminarFila(this)">🗑️</button>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <tr data-estado="resuelto" data-proveedor="Luxottica"
-                        onclick="abrirDetalle('GRT-2026-00005','Prada PR 07YS','Luxottica','Plaqueta nasal con defecto de fijación. Se salía sola al mes de uso.','resuelto','Luxottica','28 Ene 2026','09 Feb 2026')">
-                        <td><span class="folio-code">GRT-2026-00005</span></td>
-                        <td>
-                            <div class="armazon-model">Prada PR 07YS</div>
-                            <div class="armazon-brand">Luxottica</div>
-                        </td>
-                        <td><div class="motivo-cell">Plaqueta nasal con defecto de fijación</div></td>
-                        <td><span class="proveedor-tag">Luxottica</span></td>
-                        <td class="fecha-cell">28 Ene 2026</td>
-                        <td class="fecha-cell">09 Feb 2026</td>
-                        <td>
-                            <div class="action-btns" onclick="event.stopPropagation()">
-                                <button class="btn-accion editar"   title="Editar">✏️</button>
-                                <button class="btn-accion eliminar" title="Eliminar" onclick="eliminarFila(this)">🗑️</button>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <tr data-estado="rechazado" data-proveedor="Safilo Group"
-                        onclick="abrirDetalle('GRT-2026-00004','Tom Ford FT5401','Safilo Group','Tornillo del aro central se perdió. Defecto de rosca en manufactura.','rechazado','Safilo Group','20 Ene 2026','01 Feb 2026')">
-                        <td><span class="folio-code">GRT-2026-00004</span></td>
-                        <td>
-                            <div class="armazon-model">Tom Ford FT5401</div>
-                            <div class="armazon-brand">Safilo Group</div>
-                        </td>
-                        <td><div class="motivo-cell">Tornillo del aro central defectuoso</div></td>
-                        <td><span class="proveedor-tag">Safilo Group</span></td>
-                        <td class="fecha-cell">20 Ene 2026</td>
-                        <td class="fecha-cell">01 Feb 2026</td>
-                        <td>
-                            <div class="action-btns" onclick="event.stopPropagation()">
-                                <button class="btn-accion editar"   title="Editar">✏️</button>
-                                <button class="btn-accion eliminar" title="Eliminar" onclick="eliminarFila(this)">🗑️</button>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <tr data-estado="enviado" data-proveedor="Marchon"
-                        onclick="abrirDetalle('GRT-2026-00003','Silhouette 5521','Marchon','Armazón se dobló sin presión excesiva. Material posiblemente deficiente.','enviado','Marchon','15 Ene 2026','—')">
-                        <td><span class="folio-code">GRT-2026-00003</span></td>
-                        <td>
-                            <div class="armazon-model">Silhouette 5521</div>
-                            <div class="armazon-brand">Marchon</div>
-                        </td>
-                        <td><div class="motivo-cell">Armazón se dobló sin presión excesiva</div></td>
-                        <td><span class="proveedor-tag">Marchon</span></td>
-                        <td class="fecha-cell">15 Ene 2026</td>
-                        <td class="fecha-cell">—</td>
-                        <td>
-                            <div class="action-btns" onclick="event.stopPropagation()">
-                                <button class="btn-accion editar"   title="Editar">✏️</button>
-                                <button class="btn-accion eliminar" title="Eliminar" onclick="eliminarFila(this)">🗑️</button>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <tr data-estado="resuelto" data-proveedor="Essilor México"
-                        onclick="abrirDetalle('GRT-2026-00002','Persol PO3007V','Essilor México','Pintura del frontal se descascaró al mes de uso. Cliente presentó pieza.','resuelto','Essilor México','08 Ene 2026','22 Ene 2026')">
-                        <td><span class="folio-code">GRT-2026-00002</span></td>
-                        <td>
-                            <div class="armazon-model">Persol PO3007V</div>
-                            <div class="armazon-brand">Essilor México</div>
-                        </td>
-                        <td><div class="motivo-cell">Pintura del frontal descascarada al mes</div></td>
-                        <td><span class="proveedor-tag">Essilor México</span></td>
-                        <td class="fecha-cell">08 Ene 2026</td>
-                        <td class="fecha-cell">22 Ene 2026</td>
-                        <td>
-                            <div class="action-btns" onclick="event.stopPropagation()">
-                                <button class="btn-accion editar"   title="Editar">✏️</button>
-                                <button class="btn-accion eliminar" title="Eliminar" onclick="eliminarFila(this)">🗑️</button>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <tr data-estado="abierto" data-proveedor="Safilo Group"
-                        onclick="abrirDetalle('GRT-2026-00001','Carrera CA5547','Safilo Group','Varilla derecha se quebró espontáneamente. Sin caída ni golpe reportado.','abierto','Safilo Group','03 Ene 2026','—')">
-                        <td><span class="folio-code">GRT-2026-00001</span></td>
-                        <td>
-                            <div class="armazon-model">Carrera CA5547</div>
-                            <div class="armazon-brand">Safilo Group</div>
-                        </td>
-                        <td><div class="motivo-cell">Varilla derecha se quebró espontáneamente</div></td>
-                        <td><span class="proveedor-tag">Safilo Group</span></td>
-                        <td class="fecha-cell">03 Ene 2026</td>
-                        <td class="fecha-cell">—</td>
-                        <td>
-                            <div class="action-btns" onclick="event.stopPropagation()">
-                                <button class="btn-accion editar"   title="Editar">✏️</button>
-                                <button class="btn-accion eliminar" title="Eliminar" onclick="eliminarFila(this)">🗑️</button>
-                            </div>
-                        </td>
-                    </tr>
-
+                    <?php if (empty($garantias)): ?>
+                        <tr>
+                            <td colspan="7" style="text-align:center; padding:40px; color:#999;">
+                                No se encontraron folios de garantía. Presiona "＋ Nuevo Folio" para crear uno.
+                            </td>
+                        </tr>
+                    <?php
+else: ?>
+                        <?php foreach ($garantias as $g):
+        $claseEstado = $clases_estado[$g['estado']] ?? 'abierto';
+        $fechaAp = formatearFecha($g['fecha_apertura'], $meses_es);
+        $fechaRes = formatearFecha($g['fecha_resolucion'], $meses_es);
+        $safeFolio = htmlspecialchars($g['folio'] ?? '', ENT_QUOTES);
+        $safeArmazon = htmlspecialchars($g['nombre_armazon'] ?? 'N/A', ENT_QUOTES);
+        $safeMarca = htmlspecialchars($g['nombre_marca'] ?? '—', ENT_QUOTES);
+        $safeMotivo = htmlspecialchars($g['motivo'] ?? '', ENT_QUOTES);
+        $safeProvNom = htmlspecialchars($g['nombre_proveedor'] ?? '—', ENT_QUOTES);
+        // Escapar comillas simples para JS
+        $jsMotivo = str_replace(["'", "\n", "\r"], ["\\'", " ", ""], $g['motivo'] ?? '');
+        $jsResolucion = str_replace(["'", "\n", "\r"], ["\\'", " ", ""], $g['resolucion'] ?? '');
+?>
+                        <tr data-estado="<?php echo $claseEstado; ?>"
+                            data-proveedor="<?php echo $safeProvNom; ?>"
+                            onclick="abrirDetalle(<?php echo $g['id']; ?>, '<?php echo $safeFolio; ?>', '<?php echo $safeArmazon; ?>', '<?php echo $safeMarca; ?>', '<?php echo $jsMotivo; ?>', '<?php echo $g['estado']; ?>', '<?php echo $safeProvNom; ?>', '<?php echo $fechaAp; ?>', '<?php echo $fechaRes; ?>', '<?php echo $jsResolucion; ?>')">
+                            <td><span class="folio-code"><?php echo $safeFolio; ?></span></td>
+                            <td>
+                                <div class="armazon-model"><?php echo $safeArmazon; ?></div>
+                                <div class="armazon-brand"><?php echo $safeMarca; ?></div>
+                            </td>
+                            <td><div class="motivo-cell"><?php echo htmlspecialchars(mb_strimwidth($g['motivo'] ?? '', 0, 50, '…')); ?></div></td>
+                            <td><span class="proveedor-tag"><?php echo $safeProvNom; ?></span></td>
+                            <td class="fecha-cell"><?php echo $fechaAp; ?></td>
+                            <td class="fecha-cell"><?php echo $fechaRes; ?></td>
+                            <td>
+                                <div class="action-btns" onclick="event.stopPropagation()">
+                                    <button class="btn-accion editar" title="Editar"
+                                        onclick="abrirEditar(<?php echo $g['id']; ?>, <?php echo $g['armazon_id'] ?? 'null'; ?>, '<?php echo $jsMotivo; ?>', <?php echo $g['proveedor_id'] ?? 'null'; ?>, '<?php echo $g['fecha_apertura']; ?>', '<?php echo $g['fecha_resolucion'] ?? ''; ?>', '<?php echo $jsResolucion; ?>')">✏️</button>
+                                    <button class="btn-accion eliminar" title="Eliminar"
+                                        onclick="eliminarFolio(<?php echo $g['id']; ?>)">🗑️</button>
+                                </div>
+                            </td>
+                        </tr>
+                        <?php
+    endforeach; ?>
+                    <?php
+endif; ?>
                 </tbody>
             </table>
         </div>
@@ -246,35 +345,40 @@
 </div><!-- /container -->
 
 
-<!--  MODAL — NUEVO FOLIO  -->
+<!-- MODAL — NUEVO / EDITAR FOLIO -->
 <div class="modal-overlay" id="modalNuevo" onclick="handleModalClick(event)">
     <div class="modal-box">
 
         <div class="modal-header-bar">
-            <h5>Nuevo Folio de Garantía</h5>
+            <h5 id="modalTitulo">Nuevo Folio de Garantía</h5>
             <button class="modal-close-btn" onclick="cerrarModal()">✕</button>
         </div>
 
         <div class="modal-body-inner">
             <p class="section-label mb-3">Datos del folio</p>
 
+            <!-- Campo oculto para ID (0=nuevo, >0=edición) -->
+            <input type="hidden" id="mId" value="0">
+
             <div class="form-grid-2">
 
                 <div class="mb-3">
                     <label class="form-label">Folio <span class="req">*</span></label>
                     <input type="text" id="mFolio" class="form-control custom-input"
-                           value="GRT-2026-00009" readonly style="color:#2e7d32;font-family:'Courier New',monospace;font-weight:700">
+                           value="<?php echo htmlspecialchars($siguienteFolio); ?>" readonly
+                           style="color:#2e7d32;font-family:'Courier New',monospace;font-weight:700">
                 </div>
 
                 <div class="mb-3 full">
                     <label class="form-label">Armazón <span class="req">*</span></label>
                     <select class="form-select custom-input" id="mArmazon">
                         <option value="">— Seleccionar armazón —</option>
-                        <option>Ray-Ban RB5154 — Luxottica</option>
-                        <option>Oakley OX8046 — EssilorLuxottica</option>
-                        <option>Prada PR 07YS — Luxottica</option>
-                        <option>Tom Ford FT5401 — Safilo Group</option>
-                        <option>Silhouette 5521 — Marchon</option>
+                        <?php foreach ($armazones as $arm): ?>
+                            <option value="<?php echo $arm['id']; ?>">
+                                <?php echo htmlspecialchars($arm['modelo'] ?? 'Sin modelo'); ?> — <?php echo htmlspecialchars($arm['marca'] ?? 'Sin marca'); ?>
+                            </option>
+                        <?php
+endforeach; ?>
                     </select>
                 </div>
 
@@ -288,10 +392,10 @@
                     <label class="form-label">Proveedor</label>
                     <select class="form-select custom-input" id="mProveedor">
                         <option value="">— Sin asignar —</option>
-                        <option>Essilor México</option>
-                        <option>Safilo Group</option>
-                        <option>Marchon</option>
-                        <option>Luxottica</option>
+                        <?php foreach ($proveedores as $prov): ?>
+                            <option value="<?php echo $prov['id']; ?>"><?php echo htmlspecialchars($prov['nombre']); ?></option>
+                        <?php
+endforeach; ?>
                     </select>
                 </div>
 
@@ -316,28 +420,27 @@
 
         <div class="modal-footer-bar">
             <button class="btn btn-outline-secondary" onclick="cerrarModal()">Cancelar</button>
-            <button class="btn btn-guardar px-4" onclick="guardarFolio()">Guardar Folio</button>
+            <button class="btn btn-guardar px-4" id="btnGuardarFolio" onclick="guardarFolio()">Guardar Folio</button>
         </div>
 
     </div>
 </div>
 
 
-<!--  PANEL LATERAL — DETALLE  -->
+<!-- PANEL LATERAL — DETALLE DE FOLIO -->
 <div class="detail-overlay" id="detailOverlay" onclick="handleDetailClick(event)">
     <div class="detail-panel">
 
         <div class="detail-top">
             <div>
-                <div class="detail-folio-label" id="dFolio">GRT-2026-00008</div>
-                <div class="detail-armazon-name" id="dArmazon">Ray-Ban RB5154</div>
+                <div class="detail-folio-label" id="dFolio">GRT-2026-00001</div>
+                <div class="detail-armazon-name" id="dArmazon">Armazón</div>
             </div>
             <button class="modal-close-btn" onclick="cerrarDetalle()">✕</button>
         </div>
 
         <div class="detail-body">
 
-            <!-- Info general -->
             <div class="detail-section-title">Información del folio</div>
             <div class="detail-grid mb-4">
                 <div>
@@ -349,12 +452,12 @@
                 <div>
                     <div class="detail-item-label">Proveedor</div>
                     <div class="detail-item-value">
-                        <span class="proveedor-tag" id="dProveedor">Essilor México</span>
+                        <span class="proveedor-tag" id="dProveedor">—</span>
                     </div>
                 </div>
                 <div>
                     <div class="detail-item-label">Fecha apertura</div>
-                    <div class="detail-item-value fecha-cell" id="dApertura">20 Feb 2026</div>
+                    <div class="detail-item-value fecha-cell" id="dApertura">—</div>
                 </div>
                 <div>
                     <div class="detail-item-label">Fecha resolución</div>
@@ -366,20 +469,19 @@
                 </div>
             </div>
 
-            <!-- Motivo -->
             <div class="detail-section-title">Motivo reportado</div>
-            <div class="detail-motivo-box" id="dMotivo">
-                Bisagra desprendida tras uso normal. Defecto de fábrica en soldadura.
-            </div>
+            <div class="detail-motivo-box" id="dMotivo">—</div>
 
-            <!-- Timeline -->
+            <div class="detail-section-title">Resolución / Notas</div>
+            <div class="detail-motivo-box" id="dNotasResolucion" style="margin-bottom:20px;">—</div>
+
             <div class="detail-section-title">Historial</div>
             <div class="timeline">
                 <div class="tl-item">
                     <div class="tl-dot">📋</div>
                     <div>
                         <div class="tl-event">Folio abierto</div>
-                        <div class="tl-date" id="dTlApertura">20 Feb 2026 — Sistema</div>
+                        <div class="tl-date" id="dTlApertura">— Sistema</div>
                     </div>
                 </div>
                 <div class="tl-item" id="dTlEnviado" style="display:none">
@@ -398,13 +500,13 @@
                 </div>
             </div>
 
-        </div><!-- /detail-body -->
+        </div>
 
-        <!-- Acciones -->
-        <div class="detail-actions">
-            <button class="btn-accion-proveedor btn-full"> Enviar a proveedor</button>
-            <button class="btn-accion-resolver  btn-full"> Marcar como resuelto</button>
-            <button class="btn-accion-rechazar  btn-full"> Marcar como rechazado</button>
+        <!-- Botones de acción -->
+        <div class="detail-actions" id="detailActions">
+            <button class="btn-accion-proveedor btn-full" id="btnEnviarProv" onclick="enviarAProveedor()">📦 Enviar a proveedor</button>
+            <button class="btn-accion-resolver btn-full" id="btnResolver" onclick="marcarResuelto()">✅ Marcar como resuelto</button>
+            <button class="btn-accion-rechazar btn-full" id="btnRechazar" onclick="marcarRechazado()">❌ Marcar como rechazado</button>
         </div>
 
     </div>
@@ -415,216 +517,373 @@
 <div class="toast-notif" id="toast"></div>
 
 
-<!--  SCRIPTS  -->
+<!-- SCRIPTS — Solo JS necesario para UI interactiva -->
 <script>
-// ── Menú hamburguesa ────────────────────────────────────────────
-const menuToggle = document.getElementById("menuToggle");
-const mobileMenu = document.getElementById("mobileMenu");
+// ═══════════════════════════════════════════════════════════════════════════
+// MENÚ HAMBURGUESA — Toggle del menú responsive
+// ═══════════════════════════════════════════════════════════════════════════
+var menuToggle = document.getElementById("menuToggle");
+var mobileMenu = document.getElementById("mobileMenu");
 
-menuToggle.addEventListener("click", (e) => {
+menuToggle.addEventListener("click", function(e) {
     e.stopPropagation();
     mobileMenu.classList.toggle("show");
     menuToggle.classList.toggle("open");
 });
-document.addEventListener("click", (e) => {
+document.addEventListener("click", function(e) {
     if (!menuToggle.contains(e.target) && !mobileMenu.contains(e.target)) {
         mobileMenu.classList.remove("show");
         menuToggle.classList.remove("open");
     }
 });
 
-// ── Fecha de hoy en el modal 
+// ═══════════════════════════════════════════════════════════════════════════
+// FECHA DE HOY EN EL MODAL — Se precarga la fecha actual del navegador.
+// ═══════════════════════════════════════════════════════════════════════════
 document.getElementById("mFechaApertura").valueAsDate = new Date();
 
-// ── Modal nuevo folio
+// ═══════════════════════════════════════════════════════════════════════════
+// MODAL — ABRIR / CERRAR / LIMPIAR
+// Se reutiliza el mismo modal para crear y editar folios.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * abrirModal() — Abre el modal en modo "nuevo folio".
+ * Resetea el formulario y muestra el siguiente folio auto-generado.
+ */
 function abrirModal() {
+    document.getElementById("mId").value = "0";
+    document.getElementById("modalTitulo").textContent = "Nuevo Folio de Garantía";
+    document.getElementById("btnGuardarFolio").textContent = "Guardar Folio";
+    document.getElementById("mFolio").value = "<?php echo htmlspecialchars($siguienteFolio); ?>";
+    limpiarCamposModal();
     document.getElementById("modalNuevo").classList.add("open");
 }
+
+/**
+ * cerrarModal() — Cierra el modal y limpia campos.
+ */
 function cerrarModal() {
     document.getElementById("modalNuevo").classList.remove("open");
-    limpiarModal();
 }
+
+/**
+ * handleModalClick() — Cierra el modal si se hace click en el overlay.
+ */
 function handleModalClick(e) {
     if (e.target.id === "modalNuevo") cerrarModal();
 }
-function limpiarModal() {
-    document.getElementById("mArmazon").value   = "";
-    document.getElementById("mMotivo").value    = "";
+
+/**
+ * limpiarCamposModal() — Resetea los campos del formulario.
+ */
+function limpiarCamposModal() {
+    document.getElementById("mArmazon").value = "";
+    document.getElementById("mMotivo").value = "";
     document.getElementById("mProveedor").value = "";
-    document.getElementById("mResolucion").value= "";
+    document.getElementById("mResolucion").value = "";
     document.getElementById("mFechaResolucion").value = "";
-    document.getElementById("mEstado").value    = "abierto";
     document.getElementById("mFechaApertura").valueAsDate = new Date();
 }
 
-// ── Guardar folio 
-const etiquetasEstado = {
-    abierto:  "Abierto",
-    enviado:  "Con proveedor",
-    resuelto: "Resuelto",
-    rechazado:"Rechazado"
-};
+// ═══════════════════════════════════════════════════════════════════════════
+// abrirEditar() — Abre el modal en modo edición con datos precargados.
+// Se llama desde el botón ✏️ de cada fila.
+//
+// Parámetros:
+//   id            - ID del folio en la BD
+//   armazonId     - ID del armazón
+//   motivo        - Texto del motivo
+//   proveedorId   - ID del proveedor (puede ser null)
+//   fechaApertura - Formato YYYY-MM-DD
+//   fechaResol    - Formato YYYY-MM-DD o vacío
+//   resolucion    - Texto de notas
+// ═══════════════════════════════════════════════════════════════════════════
+function abrirEditar(id, armazonId, motivo, proveedorId, fechaApertura, fechaResol, resolucion) {
+    document.getElementById("mId").value = id;
+    document.getElementById("modalTitulo").textContent = "Editar Folio de Garantía";
+    document.getElementById("btnGuardarFolio").textContent = "Actualizar Folio";
+    document.getElementById("mArmazon").value = armazonId || "";
+    document.getElementById("mMotivo").value = motivo || "";
+    document.getElementById("mProveedor").value = proveedorId || "";
+    document.getElementById("mFechaApertura").value = fechaApertura || "";
+    document.getElementById("mFechaResolucion").value = fechaResol || "";
+    document.getElementById("mResolucion").value = resolucion || "";
+    document.getElementById("modalNuevo").classList.add("open");
+}
 
+// ═══════════════════════════════════════════════════════════════════════════
+// guardarFolio() — Envía datos del modal al backend vía fetch().
+// Llama a guardar_garantia.php para crear (INSERT) o editar (UPDATE).
+// Si mId es "0" → crea nuevo. Si mId > 0 → edita existente.
+// Después de éxito, recarga la página para mostrar los cambios.
+// ═══════════════════════════════════════════════════════════════════════════
 function guardarFolio() {
-    const armazon  = document.getElementById("mArmazon").value.trim();
-    const motivo   = document.getElementById("mMotivo").value.trim();
-    const estado   = document.getElementById("mEstado").value;
-    const proveedor= document.getElementById("mProveedor").value;
-    const apertura = document.getElementById("mFechaApertura").value;
-    const resolucion=document.getElementById("mFechaResolucion").value;
-    const folio    = document.getElementById("mFolio").value;
+    var armazon  = document.getElementById("mArmazon").value;
+    var motivo   = document.getElementById("mMotivo").value.trim();
+    var apertura = document.getElementById("mFechaApertura").value;
 
     if (!armazon || !motivo || !apertura) {
         showToast("⚠️ Completa los campos obligatorios");
         return;
     }
 
-    const partes   = armazon.split(" — ");
-    const modelo   = partes[0] || armazon;
-    const marca    = partes[1] || "—";
-    const apFmt    = formatDateInput(apertura);
-    const resFmt   = resolucion ? formatDateInput(resolucion) : "—";
+    var fd = new FormData();
+    fd.append("id",               document.getElementById("mId").value);
+    fd.append("armazon_id",       armazon);
+    fd.append("motivo",           motivo);
+    fd.append("proveedor_id",     document.getElementById("mProveedor").value);
+    fd.append("fecha_apertura",   apertura);
+    fd.append("fecha_resolucion", document.getElementById("mFechaResolucion").value);
+    fd.append("resolucion",       document.getElementById("mResolucion").value);
 
-    const tbody = document.getElementById("grtTableBody");
-    const tr    = document.createElement("tr");
-    tr.dataset.estado    = estado;
-    tr.dataset.proveedor = proveedor;
-    tr.setAttribute("onclick",
-        `abrirDetalle('${folio}','${modelo}','${marca}','${motivo}','${estado}','${proveedor || "—"}','${apFmt}','${resFmt}')`);
+    var btn = document.getElementById("btnGuardarFolio");
+    btn.disabled = true;
+    btn.textContent = "Guardando…";
 
-    tr.innerHTML = `
-        <td><span class="folio-code">${folio}</span></td>
-        <td>
-            <div class="armazon-model">${modelo}</div>
-            <div class="armazon-brand">${marca}</div>
-        </td>
-        <td><div class="motivo-cell">${motivo}</div></td>
-        <td><span class="estado-badge ${estado}">${etiquetasEstado[estado]}</span></td>
-        <td><span class="proveedor-tag">${proveedor || "—"}</span></td>
-        <td class="fecha-cell">${apFmt}</td>
-        <td class="fecha-cell">${resFmt}</td>
-        <td>
-            <div class="action-btns" onclick="event.stopPropagation()">
-                <button class="btn-accion editar"   title="Editar">✏️</button>
-                <button class="btn-accion eliminar" title="Eliminar" onclick="eliminarFila(this)">🗑️</button>
-            </div>
-        </td>`;
-
-    tbody.insertBefore(tr, tbody.firstChild);
-    actualizarConteo();
-    actualizarStats();
-    cerrarModal();
-    showToast("✅ Folio guardado correctamente");
-
-    // Incrementar número de folio
-    const num = parseInt(folio.split("-")[2]) + 1;
-    document.getElementById("mFolio").value = `GRT-2026-${String(num).padStart(5,"0")}`;
-}
-
-// ── Eliminar fila 
-function eliminarFila(btn) {
-    btn.closest("tr").remove();
-    actualizarConteo();
-    actualizarStats();
-    showToast("🗑️ Folio eliminado");
-}
-
-// ── Conteo y estadísticas 
-function actualizarConteo() {
-    const rows = document.querySelectorAll("#grtTableBody tr:not([style*='none'])");
-    document.getElementById("tableCount").textContent = `Mostrando ${rows.length} registros`;
-}
-
-function actualizarStats() {
-    const rows = Array.from(document.querySelectorAll("#grtTableBody tr"));
-    const cnt  = { abierto:0, enviado:0, resuelto:0, rechazado:0 };
-    rows.forEach(r => {
-        const e = r.dataset.estado;
-        if (cnt[e] !== undefined) cnt[e]++;
+    fetch("/optometria-inventario/public/index.php?view=guardar_garantia", {
+        method: "POST",
+        body: fd
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        if (data.ok) {
+            showToast("✅ " + data.msg);
+            cerrarModal();
+            setTimeout(function() { location.reload(); }, 800);
+        } else {
+            showToast("❌ " + data.msg);
+        }
+    })
+    .catch(function() {
+        showToast("❌ Error de conexión");
+    })
+    .finally(function() {
+        btn.disabled = false;
+        btn.textContent = "Guardar Folio";
     });
-    document.getElementById("cntAbierto").textContent   = cnt.abierto;
-    document.getElementById("cntEnviado").textContent   = cnt.enviado;
-    document.getElementById("cntResuelto").textContent  = cnt.resuelto;
-    document.getElementById("cntRechazado").textContent = cnt.rechazado;
 }
 
-// ── Filtrar tabla 
-function filtrarTabla() {
-    const q         = document.getElementById("searchGrt").value.toLowerCase();
-    const fEstado   = document.getElementById("filtroEstado").value;
-    const fProv     = document.getElementById("filtroProveedor").value;
-    let visible     = 0;
+// ═══════════════════════════════════════════════════════════════════════════
+// eliminarFolio() — Elimina un folio de la BD.
+// Muestra confirmación, luego llama a eliminar_garantia.php vía fetch.
+// ═══════════════════════════════════════════════════════════════════════════
+function eliminarFolio(id) {
+    if (!confirm("¿Estás seguro de que deseas eliminar este folio de garantía?")) return;
 
-    document.querySelectorAll("#grtTableBody tr").forEach(row => {
-        const texto   = row.textContent.toLowerCase();
-        const estado  = row.dataset.estado  || "";
-        const prov    = row.dataset.proveedor|| "";
-        const ok = (!q       || texto.includes(q))
-                && (!fEstado || estado === fEstado)
-                && (!fProv   || prov   === fProv);
-        row.style.display = ok ? "" : "none";
-        if (ok) visible++;
+    var fd = new FormData();
+    fd.append("id", id);
+
+    fetch("/optometria-inventario/public/index.php?view=eliminar_garantia", {
+        method: "POST",
+        body: fd
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        if (data.ok) {
+            showToast("🗑️ " + data.msg);
+            setTimeout(function() { location.reload(); }, 800);
+        } else {
+            showToast("❌ " + data.msg);
+        }
+    })
+    .catch(function() {
+        showToast("❌ Error de conexión");
     });
-
-    document.getElementById("tableCount").textContent = `Mostrando ${visible} registros`;
 }
 
-// ── Panel de detalle 
-function abrirDetalle(folio, armazon, marca, motivo, estado, proveedor, apertura, resolucion) {
-    document.getElementById("dFolio").textContent   = folio;
+// ═══════════════════════════════════════════════════════════════════════════
+// PANEL LATERAL — DETALLE DE FOLIO
+// ═══════════════════════════════════════════════════════════════════════════
+
+// ID del folio actualmente abierto en el detalle (para acciones de estado)
+var detalleIdActual = 0;
+
+// Mapas de etiquetas y clases CSS para estados
+var etiquetasEstado = {
+    abierto:            "Abierto",
+    enviado_proveedor:  "Con proveedor",
+    resuelto:           "Resuelto",
+    rechazado:          "Rechazado"
+};
+var clasesEstado = {
+    abierto:            "abierto",
+    enviado_proveedor:  "enviado",
+    resuelto:           "resuelto",
+    rechazado:          "rechazado"
+};
+
+/**
+ * abrirDetalle() — Abre el panel lateral con la info del folio.
+ * Se llama al hacer click en una fila de la tabla.
+ *
+ * Parámetros: id, folio, armazon, marca, motivo, estado, proveedor,
+ *             apertura, resolucion, notas
+ */
+function abrirDetalle(id, folio, armazon, marca, motivo, estado, proveedor, apertura, resolucion, notas) {
+    detalleIdActual = id;
+
+    document.getElementById("dFolio").textContent = folio;
     document.getElementById("dArmazon").textContent = armazon;
-    document.getElementById("dMarca").textContent   = marca;
-    document.getElementById("dMotivo").textContent  = motivo;
+    document.getElementById("dMarca").textContent = marca;
+    document.getElementById("dMotivo").textContent = motivo;
     document.getElementById("dProveedor").textContent = proveedor;
-    document.getElementById("dApertura").textContent  = apertura;
-    document.getElementById("dResolucion").textContent= resolucion;
-    document.getElementById("dTlApertura").textContent= apertura + " — Sistema";
+    document.getElementById("dApertura").textContent = apertura;
+    document.getElementById("dResolucion").textContent = resolucion;
+    document.getElementById("dTlApertura").textContent = apertura + " — Sistema";
+    document.getElementById("dNotasResolucion").textContent = notas || "Sin notas de resolución.";
 
-    const estadoBadgeEl = document.getElementById("dEstadoBadge");
-    estadoBadgeEl.innerHTML = `<span class="estado-badge ${estado}">${etiquetasEstado[estado] || estado}</span>`;
+    // Badge de estado
+    var claseCSS = clasesEstado[estado] || "abierto";
+    document.getElementById("dEstadoBadge").innerHTML =
+        '<span class="estado-badge ' + claseCSS + '">' + (etiquetasEstado[estado] || estado) + '</span>';
 
-    const enviado = document.getElementById("dTlEnviado");
-    const final   = document.getElementById("dTlFinal");
+    // Timeline
+    var enviado = document.getElementById("dTlEnviado");
+    var final_  = document.getElementById("dTlFinal");
 
-    enviado.style.display = (estado === "enviado" || estado === "resuelto" || estado === "rechazado") ? "flex" : "none";
+    enviado.style.display = (estado === "enviado_proveedor" || estado === "resuelto" || estado === "rechazado") ? "flex" : "none";
 
     if (resolucion && resolucion !== "—") {
-        final.style.display = "flex";
-        document.getElementById("dTlFinalDot").textContent   = estado === "rechazado" ? "❌" : "✅";
+        final_.style.display = "flex";
+        document.getElementById("dTlFinalDot").textContent = estado === "rechazado" ? "❌" : "✅";
         document.getElementById("dTlFinalTexto").textContent = estado === "rechazado" ? "Rechazado por proveedor" : "Caso resuelto";
         document.getElementById("dTlFinalFecha").textContent = resolucion;
     } else {
-        final.style.display = "none";
+        final_.style.display = "none";
+    }
+
+    // Mostrar/ocultar botones según estado
+    var btnEnviar  = document.getElementById("btnEnviarProv");
+    var btnResolver = document.getElementById("btnResolver");
+    var btnRechazar = document.getElementById("btnRechazar");
+
+    if (estado === "resuelto" || estado === "rechazado") {
+        btnEnviar.style.display = "none";
+        btnResolver.style.display = "none";
+        btnRechazar.style.display = "none";
+    } else if (estado === "enviado_proveedor") {
+        btnEnviar.style.display = "none";
+        btnResolver.style.display = "";
+        btnRechazar.style.display = "";
+    } else {
+        btnEnviar.style.display = "";
+        btnResolver.style.display = "";
+        btnRechazar.style.display = "";
     }
 
     document.getElementById("detailOverlay").classList.add("open");
 }
 
+/**
+ * cerrarDetalle() — Cierra el panel lateral.
+ */
 function cerrarDetalle() {
     document.getElementById("detailOverlay").classList.remove("open");
 }
+
+/**
+ * handleDetailClick() — Cierra el detalle al click en overlay.
+ */
 function handleDetailClick(e) {
     if (e.target.id === "detailOverlay") cerrarDetalle();
 }
 
-// ── Helpers 
-const meses = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+// ═══════════════════════════════════════════════════════════════════════════
+// ACCIONES DE ESTADO — Enviar/Resolver/Rechazar
+// Llaman a estado_garantia.php vía fetch() con el nuevo estado.
+// ═══════════════════════════════════════════════════════════════════════════
 
-function formatDateInput(str) {
-    const d = new Date(str + "T12:00:00");
-    return `${d.getDate()} ${meses[d.getMonth()]} ${d.getFullYear()}`;
+/**
+ * cambiarEstado() — Función genérica para cambiar estado de un folio.
+ * Se reutiliza en los tres botones de acción.
+ *
+ * @param {string} nuevoEstado - Estado a establecer
+ * @param {string} confirmMsg  - Mensaje de confirmación
+ */
+function cambiarEstado(nuevoEstado, confirmMsg) {
+    if (!confirm(confirmMsg)) return;
+
+    var fd = new FormData();
+    fd.append("id", detalleIdActual);
+    fd.append("estado", nuevoEstado);
+
+    fetch("/optometria-inventario/public/index.php?view=estado_garantia", {
+        method: "POST",
+        body: fd
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        if (data.ok) {
+            showToast("✅ " + data.msg);
+            cerrarDetalle();
+            setTimeout(function() { location.reload(); }, 800);
+        } else {
+            showToast("❌ " + data.msg);
+        }
+    })
+    .catch(function() {
+        showToast("❌ Error de conexión");
+    });
 }
 
-// ── Toast 
+/**
+ * enviarAProveedor() — Cambia estado a 'enviado_proveedor' y genera PDF.
+ * El PDF se abre en nueva pestaña (igual que en inventario.php).
+ */
+function enviarAProveedor() {
+    if (!confirm("¿Enviar este folio al proveedor? Se generará el reporte PDF.")) return;
+
+    // Generar PDF en nueva pestaña
+    window.open('/optometria-inventario/public/generar_reporte_garantia.php?id=' + detalleIdActual, '_blank');
+
+    // Cambiar estado en BD
+    var fd = new FormData();
+    fd.append("id", detalleIdActual);
+    fd.append("estado", "enviado_proveedor");
+
+    fetch("/optometria-inventario/public/index.php?view=estado_garantia", {
+        method: "POST",
+        body: fd
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        if (data.ok) {
+            showToast("📦 Enviado a proveedor — Reporte generado");
+            cerrarDetalle();
+            setTimeout(function() { location.reload(); }, 1200);
+        } else {
+            showToast("❌ " + data.msg);
+        }
+    })
+    .catch(function() {
+        showToast("❌ Error de conexión");
+    });
+}
+
+/**
+ * marcarResuelto() — Cambia estado a 'resuelto'.
+ */
+function marcarResuelto() {
+    cambiarEstado("resuelto", "¿Marcar este folio como resuelto?");
+}
+
+/**
+ * marcarRechazado() — Cambia estado a 'rechazado'.
+ */
+function marcarRechazado() {
+    cambiarEstado("rechazado", "¿Marcar este folio como rechazado por el proveedor?");
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TOAST — Notificación emergente temporal.
+// ═══════════════════════════════════════════════════════════════════════════
 function showToast(msg) {
-    const t = document.getElementById("toast");
+    var t = document.getElementById("toast");
     t.textContent = msg;
     t.classList.add("show");
-    setTimeout(() => t.classList.remove("show"), 3000);
+    setTimeout(function() { t.classList.remove("show"); }, 3000);
 }
-
-// Inicializar stats al cargar
-actualizarStats();
 </script>
 </body>
 </html>
