@@ -116,20 +116,21 @@ $usuarios = $stmtUsuarios->fetchAll();
                         <?php
                         // Agrupar los permisos por módulo para mostrarlos igual que el diseño original
                         $grupos = [
-                            'Armazones'  => ['ver_armazones','editar_armazones'],
-                            'Inventario' => ['ver_inventario','editar_inventario'],
-                            'Reportes'   => ['ver_reportes'],
-                            'Usuarios'   => ['gestionar_usuarios'],
-                            'Garantías'  => ['gestionar_garantias'],
+                            'Armazones'  => ['Ver Armazones','Editar armazones', 'Gestionar inventario armazones'],
+                            'Inventario' => ['Ver inventario','Editar inventario', 'Gestionar inmobiliario'],
+                            'Reportes'   => ['Ver reportes', 'Generar reportes'],
+                            'Usuarios'   => ['Gestionar usuarios'],
+                            'Garantías'  => ['Gestionar garantias'],
                         ];
                         $etiquetas = [
-                            'ver_armazones'      => 'Ver armazones',
-                            'editar_armazones'   => 'Editar armazones',
-                            'ver_inventario'     => 'Ver inventario',
-                            'editar_inventario'  => 'Editar inventario',
-                            'ver_reportes'       => 'Ver reportes',
-                            'gestionar_usuarios' => 'Gestionar usuarios',
-                            'gestionar_garantias'=> 'Gestionar garantías',
+                            'Ver armazones'      => 'Ver armazones',
+                            'Gestionar inventario armazones' => 'Gestionar armazones',
+                            'Editar armazones'   => 'Editar armazones',
+                            'Ver inventario'     => 'Ver inventario',
+                            'Editar inventario'  => 'Editar inventario',
+                            'Ver reportes'       => 'Ver reportes',
+                            'Gestionar usuarios' => 'Gestionar usuarios',
+                            'Gestionar garantias'=> 'Gestionar garantías',
                         ];
                         // Indexar permisos de BD por descripcion → id
                         $permisosIdx = [];
