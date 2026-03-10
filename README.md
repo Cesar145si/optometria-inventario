@@ -20,3 +20,17 @@ optometria-inventario/
 ├── database/                # Scripts SQL
     ├── migrations/          # Creación y alteración de tablas
     └── seeds/               # Datos iniciales
+
+### Falta:
+
+## Maneras de editar y/o borrar armazones desde la pagina
+# Inventario
+
+## Agregar opciones de 'Ver' a la base de datos
+# Iniciando sesión con un nuevo usuario no permite usar la pagina principal
+
+## Borrar Usuarios
+# Admin
+
+## Volver a ver reportes hechos por 'Enviar a Proveedor'
+# Garantias
