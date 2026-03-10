@@ -407,6 +407,7 @@ function initFotoDrop(inputId, previewId, labelId, dropId) {
 
     function mostrar(file) {
         if (!file || !file.type.startsWith('image/')) return;
+        fotoBase64(file)
         const reader = new FileReader();
         reader.onload = e => {
             preview.src = e.target.result;
@@ -421,7 +422,13 @@ function initFotoDrop(inputId, previewId, labelId, dropId) {
     drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
     drop.addEventListener('drop', e => {
         e.preventDefault(); drop.classList.remove('dragover');
-        mostrar(e.dataTransfer.files[0]);
+        const file = e.dataTransfer.files[0];
+
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        input.files = dt.files;
+
+        mostrar(file);
     });
 }
 
