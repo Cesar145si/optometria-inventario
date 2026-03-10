@@ -27,7 +27,7 @@ $provedoor = $stmt->fetchAll();
             Agregar Armazón
         </title>
         <link href="/optometria-inventario/public/assets/css/style.css" rel="stylesheet">
-        
+        <link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap.min.css">
         <link rel="stylesheet" href="/optometria-inventario/public/assets/css/materiales.css">
         <script>
 function showReason(checked) {
