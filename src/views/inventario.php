@@ -125,7 +125,7 @@ $reservados = count(array_filter($armazones, function($a) {
                 </ul>
             </div>
 
-            <button type="button" class="btn btn-primary d-flex align-items-center gap-1 flex-shrink-0" onclick="exportarPDF()">
+            <button type="button" class="btn btn-success d-flex align-items-center gap-1 flex-shrink-0" onclick="exportarPDF()">
                 <i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte
             </button>
 
