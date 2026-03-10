@@ -122,7 +122,6 @@ if (empty($provedoor)) {
                         </td>
                         <td>
                             <input type="checkbox" name=garantia id="garantiaBox" onclick="showReason(checked)">
-                            <textarea name="reason" placeholder="Motivo por garantia" style="resize:none; height:0px; width:95%" hidden disabled id=reason required></textarea>
                         </td>
                     </tr>
                 </table>
