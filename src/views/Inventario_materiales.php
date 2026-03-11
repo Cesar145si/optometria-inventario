@@ -271,7 +271,7 @@ $API = '/optometria-inventario/src/views/api/api_materiales.php';
             <label class="form-label">Categoría <span class="text-danger">*</span></label>
             <div class="input-group">
                 <select class="form-select" id="inmoCategoria">
-                    <option value="">— Selecciona —</option>
+                    <option selected hidden value="">— Selecciona —</option>
                 </select>
                 <button class="btn btn-outline-secondary" type="button" id="btnNuevaCategoria">
                     <i class="bi bi-plus-lg"></i>
@@ -592,10 +592,6 @@ function renderEquipos() {
                 <button class="btn btn-outline-secondary btn-eq-editar" data-id="${eq.id}">
                     <i class="bi bi-pencil"></i> Editar
                 </button>
-                <button class="btn btn-outline-danger btn-eq-eliminar"
-                        data-id="${eq.id}" data-nombre="${eq.nombre}" data-codigo="${eq.codigo}">
-                    <i class="bi bi-trash"></i>
-                </button>
               </div>
             </div>
           </div>
@@ -671,10 +667,6 @@ function renderInmobiliario() {
                     <button class="btn btn-outline-secondary btn-inmo-editar" data-id="${it.id}">
                         <i class="bi bi-pencil"></i> Editar
                     </button>
-                    <button class="btn btn-outline-danger btn-inmo-eliminar"
-                            data-id="${it.id}" data-nombre="${it.nombre}" data-codigo="${it.codigo}">
-                        <i class="bi bi-trash"></i>
-                    </button>
                   </div>
                 </div>
               </div>
@@ -700,7 +692,7 @@ function poblarMarcas() {
 }
 function poblarCategorias() {
     const sel = $id('inmoCategoria'), val = sel.value;
-    sel.innerHTML = '<option value="">— Selecciona —</option>';
+    sel.innerHTML = '<option selected hidden value="">— Selecciona —</option>';
     categorias.forEach(c => sel.insertAdjacentHTML('beforeend',
         `<option value="${c.id}">${c.nombre}</option>`));
     sel.value = val;
