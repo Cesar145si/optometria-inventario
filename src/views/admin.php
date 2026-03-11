@@ -116,7 +116,7 @@ $usuarios = $stmtUsuarios->fetchAll();
                         <?php
                         // Agrupar los permisos por módulo para mostrarlos igual que el diseño original
                         $grupos = [
-                            'Armazones'  => ['Ver Armazones','Editar armazones', 'Gestionar inventario armazones'],
+                            'Armazones'  => ['Ver armazones','Editar armazones', 'Gestionar inventario armazones'],
                             'Inventario' => ['Ver inventario','Editar inventario', 'Gestionar inmobiliario'],
                             'Reportes'   => ['Ver reportes', 'Generar reportes'],
                             'Usuarios'   => ['Gestionar usuarios'],

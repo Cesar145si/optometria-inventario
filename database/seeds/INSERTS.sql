@@ -13,7 +13,10 @@ INSERT INTO permisos (id, descripcion) VALUES
 (3, 'Gestionar inmobiliario'),
 (4, 'Gestionar equipos clinicos'),
 (5, 'Gestionar garantias'),
-(6, 'Generar reportes');
+(6, 'Generar reportes'),
+(7, 'Ver armazones'),
+(8, 'Editar armazones'),
+(9, 'Ver inventario');
 
 INSERT INTO usuarios
     (id, username, password_hash, nombre, apellido_paterno, apellido_materno, rol_id, activo, creado_por)
