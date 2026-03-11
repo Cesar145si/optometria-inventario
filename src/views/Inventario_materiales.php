@@ -271,7 +271,7 @@ $API = '/optometria-inventario/src/views/api/api_materiales.php';
             <label class="form-label">Categoría <span class="text-danger">*</span></label>
             <div class="input-group">
                 <select class="form-select" id="inmoCategoria">
-                    <option value="">— Selecciona —</option>
+                    <option selected hidden value="">— Selecciona —</option>
                 </select>
                 <button class="btn btn-outline-secondary" type="button" id="btnNuevaCategoria">
                     <i class="bi bi-plus-lg"></i>
@@ -700,7 +700,7 @@ function poblarMarcas() {
 }
 function poblarCategorias() {
     const sel = $id('inmoCategoria'), val = sel.value;
-    sel.innerHTML = '<option value="">— Selecciona —</option>';
+    sel.innerHTML = '<option selected hidden value="">— Selecciona —</option>';
     categorias.forEach(c => sel.insertAdjacentHTML('beforeend',
         `<option value="${c.id}">${c.nombre}</option>`));
     sel.value = val;
