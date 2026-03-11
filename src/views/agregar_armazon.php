@@ -85,6 +85,7 @@ function showReason(checked) {
                         <th>Modelo <span class=required>*</span></th>
                         <th>Proveedor</th>
                         <th>Garantia</th>
+                        <th>Cantidad</th>
                     </tr>
                     <tr>
                         <td><textarea name=codigo placeholder="Código" style="resize:none; height:50px; width:95%" required></textarea></td>
@@ -112,7 +113,7 @@ if (empty($marcas)) {
 if (empty($provedoor)) {
     echo("<option hidden selected value=''>No hay provedores disponibles</option>");
 } else {
-        echo("<option hidden selected value=''>Seleccionar provedor...</option>");
+        echo("<option selected value=''>Ninguno</option>");
         foreach ($provedoor as $provedor) {
             echo("<option value='" . $provedor['ID'] . "'>" . $provedor['NOMBRE'] . "</option>");
         }
@@ -122,6 +123,9 @@ if (empty($provedoor)) {
                         </td>
                         <td>
                             <input type="checkbox" name=garantia id="garantiaBox" onclick="showReason(checked)">
+                        </td>
+                        <td>
+                            <input type=number name=stock min=0 max=255 required value=1>
                         </td>
                     </tr>
                 </table>

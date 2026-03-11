@@ -32,6 +32,8 @@ if (isset($_POST['garantia'])) {
     $garantia = "0";
 }
 
+$stock = $_POST['stock'];
+
 $sql = "INSERT INTO armazones (
 codigo,
 descripcion,
@@ -54,7 +56,7 @@ created_by
 '" . $modelo . "',
 " . $provedor . ",
 " . $garantia . ",
-1,
+". $stock . ",
 NULL,
 'disponible',
 1

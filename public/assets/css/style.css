@@ -148,8 +148,37 @@ select{
     background:white;
 }
 
+select:focus{
+    outline:none;
+    border-color:#3f9c63;
+    box-shadow:0 0 0 2px rgba(63,156,99,.2);
+}
+
+input[type=checkbox]:focus{
+    outline:none;
+    border-color:#3f9c63;
+    box-shadow:0 0 0 2px rgba(63,156,99,.2);
+}
+
 input[type='checkbox']:checked {
     accent-color: #3f9c63;
+}
+
+input[type=number] {
+    width:100%;
+    height:50px;
+    border:1px solid #d6ddd9;
+    border-radius:8px;
+    padding:8px;
+    resize:none;
+    transition:.2s;
+    background:white;
+}
+
+input[type=number]:focus{
+    outline:none;
+    border-color:#3f9c63;
+    box-shadow:0 0 0 2px rgba(63,156,99,.2);
 }
 
 /* Required star */
