@@ -13,17 +13,17 @@ $vistas_publicas = ['login'];
 // Los permisos deben coincidir exactamente con la columna "descripcion" en tabla permisos.
 // Admin (rol_id=1) salta esta verificación y accede a todo.
 $permisos_requeridos = [
-    'inventario'            => 'ver_armazones',
-    'agregar_armazon'       => 'editar_armazones',
-    'Inventario_materiales' => 'ver_inventario',
-    'garantias'             => 'gestionar_garantias',
-    'reportes'              => 'ver_reportes',
-    'admin'                 => 'gestionar_usuarios',
-    'guardar_usuario'       => 'gestionar_usuarios',
-    'toggle_usuario'        => 'gestionar_usuarios',
-    'guardar_garantia'      => 'gestionar_garantias',
-    'eliminar_garantia'     => 'gestionar_garantias',
-    'estado_garantia'       => 'gestionar_garantias',
+    'inventario'            => 'Ver armazones',
+    'agregar_armazon'       => 'Editar armazones',
+    'Inventario_materiales' => 'Ver inventario',
+    'garantias'             => 'Gestionar garantias',
+    'reportes'              => 'Ver reportes',
+    'admin'                 => 'Gestionar usuarios',
+    'guardar_usuario'       => 'Gestionar usuarios',
+    'toggle_usuario'        => 'Gestionar usuarios',
+    'guardar_garantia'      => 'Gestionar garantias',
+    'eliminar_garantia'     => 'Gestionar garantias',
+    'estado_garantia'       => 'Gestionar garantias',
     'logout'                => null,
 ];
 
