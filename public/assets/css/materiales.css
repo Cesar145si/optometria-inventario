@@ -400,3 +400,16 @@ body {
     box-shadow: 0 0 0 3px rgba(45,106,45,.15);
 }
 .rapida-wrap { margin-top: .45rem; }
+
+/*
+ MISC
+*/
+input[type=checkbox]:focus{
+    outline:none;
+    border-color:#3f9c63;
+    box-shadow:0 0 0 2px rgba(63,156,99,.2);
+}
+
+input[type='checkbox']:checked {
+    accent-color: #3f9c63;
+}
