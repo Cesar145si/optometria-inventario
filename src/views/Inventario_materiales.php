@@ -592,10 +592,6 @@ function renderEquipos() {
                 <button class="btn btn-outline-secondary btn-eq-editar" data-id="${eq.id}">
                     <i class="bi bi-pencil"></i> Editar
                 </button>
-                <button class="btn btn-outline-danger btn-eq-eliminar"
-                        data-id="${eq.id}" data-nombre="${eq.nombre}" data-codigo="${eq.codigo}">
-                    <i class="bi bi-trash"></i>
-                </button>
               </div>
             </div>
           </div>
@@ -670,10 +666,6 @@ function renderInmobiliario() {
                   <div class="inmo-card__actions">
                     <button class="btn btn-outline-secondary btn-inmo-editar" data-id="${it.id}">
                         <i class="bi bi-pencil"></i> Editar
-                    </button>
-                    <button class="btn btn-outline-danger btn-inmo-eliminar"
-                            data-id="${it.id}" data-nombre="${it.nombre}" data-codigo="${it.codigo}">
-                        <i class="bi bi-trash"></i>
                     </button>
                   </div>
                 </div>

@@ -60,14 +60,14 @@ function guardarFoto($base64, $prefijo) {
     if ($info === false)
         throw new Exception('El archivo no es una imagen válida.');
 
-    $tiposPermitidos = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP, IMAGETYPE_GIF];
+    $tiposPermitidos = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP, IMAGETYPE_GIF, IMAGETYPE_BMP];
     if (!in_array($info[2], $tiposPermitidos))
         throw new Exception('Tipo de imagen no permitido. Usa JPG, PNG, WEBP o GIF.');
 
-    $extensiones = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp', IMAGETYPE_GIF => 'gif'];
+    $extensiones = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp', IMAGETYPE_GIF => 'gif', IMAGETYPE_BMP => 'bmp'];
     $ext = $extensiones[$info[2]];
 
-    $dir = __DIR__ . '/../../../../public/assets/img/inventario/';
+    $dir = __DIR__ . '/../../../public/assets/img/inventario/';
     if (!is_dir($dir)) mkdir($dir, 0755, true);
 
     $nombre   = $prefijo . '_' . time() . '_' . rand(1000, 9999) . '.' . $ext;
