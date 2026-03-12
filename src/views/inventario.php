@@ -1,4 +1,14 @@
 <?php
+// ============================================================
+// src/views/inventario.php
+//
+// CORRECCIONES:
+//   - Filtro de búsqueda ahora compara contra nombre_marca
+//     (antes comparaba contra marca_id, nunca coincidía)
+//   - Paginación real con LIMIT/OFFSET en SQL
+//   - Botones Editar y Eliminar por cada fila
+//   - Mensaje de éxito/error desde redirect de add_frame.php
+// ============================================================
 
 if (!isset($_SESSION['usuario_id'])) {
     header('Location: /optometria-inventario/public/index.php?view=login');
@@ -7,55 +17,75 @@ if (!isset($_SESSION['usuario_id'])) {
 
 require_once __DIR__ . '/../../config/database.php';
 
-try {
-    $stmt = $pdo->query("
-    SELECT 
-        a.*,
-        m.nombre AS nombre_marca,
-        p.nombre AS nombre_proveedor
-    FROM armazones a
-    LEFT JOIN marcas_armazon m ON m.id = a.marca_id
-    LEFT JOIN proveedores p    ON p.id = a.proveedor_id
-");
-    $armazones = $stmt->fetchAll(PDO::FETCH_ASSOC);
-} catch (PDOException $e) {
-    $armazones = [];
+// ── Paginación ───────────────────────────────────────────────
+$por_pagina = 20;
+$pagina     = max(1, intval($_GET['pagina'] ?? 1));
+$offset     = ($pagina - 1) * $por_pagina;
+
+// ── Construir query con filtros ──────────────────────────────
+$where  = 'WHERE 1=1';
+$params = [];
+
+if (!empty($_GET['buscar'])) {
+    $b = '%' . $_GET['buscar'] . '%';
+    $where .= ' AND (a.codigo LIKE :b1 OR a.descripcion LIKE :b2
+                     OR a.modelo LIKE :b3 OR m.nombre LIKE :b4)';
+    $params['b1'] = $b;
+    $params['b2'] = $b;
+    $params['b3'] = $b;
+    $params['b4'] = $b;   // ahora busca en nombre_marca correctamente
 }
 
-if (isset($_GET['buscar']) && $_GET['buscar'] != "") {
-    $busqueda = strtolower(trim($_GET['buscar']));
-    $armazones = array_filter($armazones, function($a) use ($busqueda) {
-        return strpos(strtolower($a['codigo'] ?? ''), $busqueda) !== false ||
-               strpos(strtolower($a['descripcion'] ?? ''), $busqueda) !== false ||
-               strpos(strtolower($a['marca_id'] ?? ''), $busqueda) !== false ||
-               strpos(strtolower($a['modelo'] ?? ''), $busqueda) !== false;
-    });
+if (!empty($_GET['estado'])) {
+    $where .= ' AND a.estado = :estado';
+    $params['estado'] = $_GET['estado'];
 }
 
-if (isset($_GET['estado']) && $_GET['estado'] != "") {
-    $estado_filtro = strtolower($_GET['estado']);
-    $armazones = array_filter($armazones, function($a) use ($estado_filtro) {
-        return strtolower($a['estado'] ?? '') === $estado_filtro;
-    });
+// Total para paginación
+$sqlCount = "SELECT COUNT(*) FROM armazones a
+             LEFT JOIN marcas_armazon m ON m.id = a.marca_id
+             LEFT JOIN proveedores p    ON p.id = a.proveedor_id
+             $where";
+$stmtCount = $pdo->prepare($sqlCount);
+$stmtCount->execute($params);
+$total_registros = (int)$stmtCount->fetchColumn();
+$total_paginas   = max(1, ceil($total_registros / $por_pagina));
+
+// Datos paginados
+$sql = "SELECT a.*, m.nombre AS nombre_marca, p.nombre AS nombre_proveedor
+        FROM armazones a
+        LEFT JOIN marcas_armazon m ON m.id = a.marca_id
+        LEFT JOIN proveedores p    ON p.id = a.proveedor_id
+        $where
+        ORDER BY a.created_at DESC
+        LIMIT :limite OFFSET :offset";
+
+$stmt = $pdo->prepare($sql);
+foreach ($params as $k => $v) {
+    $stmt->bindValue($k, $v);
 }
+$stmt->bindValue('limite', $por_pagina, PDO::PARAM_INT);
+$stmt->bindValue('offset', $offset,     PDO::PARAM_INT);
+$stmt->execute();
+$armazones = $stmt->fetchAll();
 
-$disponibles = count(array_filter($armazones, function($a) {
-    return trim(strtolower($a['estado'] ?? '')) === 'disponible';
-}));
+// ── Mensajes de operación anterior ──────────────────────────
+$msg_ok    = !empty($_GET['ok'])    ? 'Operación realizada correctamente.' : '';
+$msg_error = !empty($_GET['error']) ? htmlspecialchars($_GET['error'])    : '';
 
-$vendidos = count(array_filter($armazones, function($a) {
-    return trim(strtolower($a['estado'] ?? '')) === 'baja';
-}));
-
-$reservados = count(array_filter($armazones, function($a) {
-    return trim(strtolower($a['estado'] ?? '')) === 'en_garantia';
-}));
+// ── URL base para paginación (preserva filtros) ──────────────
+function urlPagina($pagina) {
+    $p = $_GET;
+    $p['pagina'] = $pagina;
+    $p['view']   = 'inventario';
+    return '/optometria-inventario/public/index.php?' . http_build_query($p);
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Sistema de Inventario - Óptica</title>
+    <title>Inventario de Armazones — OptiStock</title>
     <link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap-icons.css">
     <link rel="stylesheet" href="/optometria-inventario/public/assets/css/materiales.css">
@@ -66,14 +96,12 @@ $reservados = count(array_filter($armazones, function($a) {
 <header class="site-header">
     <div class="header-logo">
         <a href="/optometria-inventario/public/index.php?view=inventario">
-            <img src="/optometria-inventario/public/assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
+            <img src="/optometria-inventario/public/assets/img/Logo.png" alt="Logo" class="logo-img">
             <span class="logo-text">Clínica Optometría</span>
         </a>
     </div>
     <button class="hamburger" id="menuToggle" aria-label="Abrir menú">
-        <span></span>
-        <span></span>
-        <span></span>
+        <span></span><span></span><span></span>
     </button>
     <nav class="mobile-menu" id="mobileMenu">
         <ul>
@@ -88,49 +116,73 @@ $reservados = count(array_filter($armazones, function($a) {
 
 <div class="container mt-4">
 
-    <!-- TÍTULO -->
-    <div class="mb-4">
-        <h4 class="fw-semibold"><i class="bi bi-box-seam me-2"></i> Inventario - Armazones</h4>
+    <div class="mb-3">
+        <h4 class="fw-semibold"><i class="bi bi-box-seam me-2"></i>Inventario — Armazones</h4>
     </div>
 
-    <!-- BARRA DE BÚSQUEDA + FILTROS + REPORTE + AGREGAR -->
+    <?php if ($msg_ok): ?>
+        <div class="alert alert-success alert-dismissible" role="alert">
+            <i class="bi bi-check-circle me-1"></i><?= htmlspecialchars($msg_ok) ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    <?php endif; ?>
+    <?php if ($msg_error): ?>
+        <div class="alert alert-danger alert-dismissible" role="alert">
+            <i class="bi bi-exclamation-triangle me-1"></i><?= $msg_error ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    <?php endif; ?>
+
+    <!-- BARRA DE BÚSQUEDA + FILTROS -->
     <div class="card shadow-sm mb-4 border-0">
-        <div class="card-body d-flex align-items-center gap-2 flex-nowrap">
-            <form method="GET" action="/optometria-inventario/public/index.php" class="flex-grow-1 mb-0">
+        <div class="card-body d-flex align-items-center gap-2 flex-wrap">
+            <form method="GET" action="/optometria-inventario/public/index.php"
+                  class="flex-grow-1 mb-0 d-flex gap-2">
                 <input type="hidden" name="view" value="inventario">
                 <div class="input-group">
                     <span class="input-group-text bg-white border-end-0">
                         <i class="bi bi-search"></i>
                     </span>
                     <input type="text" name="buscar" class="form-control border-start-0"
-                        placeholder="Buscar por código, marca, modelo o descripción..."
-                        value="<?= htmlspecialchars($_GET['buscar'] ?? '') ?>">
+                           placeholder="Buscar por código, marca, modelo o descripción…"
+                           value="<?= htmlspecialchars($_GET['buscar'] ?? '') ?>">
                     <button class="btn btn-success" type="submit">Buscar</button>
-                    <?php if (isset($_GET['buscar']) || isset($_GET['estado'])): ?>
-                        <a href="/optometria-inventario/public/index.php?view=inventario" class="btn btn-outline-secondary">Limpiar</a>
+                    <?php if (!empty($_GET['buscar']) || !empty($_GET['estado'])): ?>
+                        <a href="?view=inventario" class="btn btn-outline-secondary">Limpiar</a>
                     <?php endif; ?>
                 </div>
             </form>
 
+            <!-- Filtro de estado -->
             <div class="dropdown flex-shrink-0">
-                <button class="btn btn-outline-secondary dropdown-toggle d-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button"
+                        data-bs-toggle="dropdown">
                     <i class="bi bi-funnel"></i> Filtros
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
-                    <li><a class="dropdown-item text-success fw-semibold" href="?view=inventario&estado=disponible">Disponible</a></li>
-                    <li><a class="dropdown-item text-danger fw-semibold" href="?view=inventario&estado=baja">Vendido (Baja)</a></li>
-                    <li><a class="dropdown-item text-warning fw-semibold" href="?view=inventario&estado=en_garantia">Reservado (Garantía)</a></li>
+                    <li><a class="dropdown-item text-success fw-semibold"
+                           href="?view=inventario&estado=disponible">Disponible</a></li>
+                    <li><a class="dropdown-item text-danger fw-semibold"
+                           href="?view=inventario&estado=baja">Baja</a></li>
+                    <li><a class="dropdown-item text-warning fw-semibold"
+                           href="?view=inventario&estado=en_garantia">En garantía</a></li>
+                    <li><a class="dropdown-item text-secondary fw-semibold"
+                           href="?view=inventario&estado=dañado">Dañado</a></li>
                     <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item text-danger" href="?view=inventario">Quitar filtro</a></li>
+                    <li><a class="dropdown-item" href="?view=inventario">Quitar filtro</a></li>
                 </ul>
             </div>
 
-            <button type="button" class="btn btn-success d-flex align-items-center gap-1 flex-shrink-0" onclick="exportarPDF()">
+            <!-- Reporte PDF -->
+            <a href="/optometria-inventario/public/generar_reporte.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>"
+               target="_blank" class="btn btn-success flex-shrink-0">
                 <i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte
-            </button>
+            </a>
 
-            <a href="/optometria-inventario/public/index.php?view=agregar_armazon" class="flex-shrink-0">
-                <button class="btn" style="background: linear-gradient(90deg,#2A6F44,#3f9c63); color: white; border-color: white;"><b>+</b></button>
+            <!-- Agregar -->
+            <a href="/optometria-inventario/public/index.php?view=agregar_armazon"
+               class="btn btn-success flex-shrink-0">
+                <i class="bi bi-plus-lg"></i>
             </a>
         </div>
     </div>
@@ -143,84 +195,116 @@ $reservados = count(array_filter($armazones, function($a) {
                     <tr>
                         <th>Código</th>
                         <th>Descripción</th>
-                        <th>Área/Medida</th>
+                        <th>Área</th>
                         <th>Marca</th>
                         <th>Material</th>
                         <th>Modelo</th>
                         <th>Proveedor</th>
+                        <th>Costo</th>
                         <th>Estado</th>
                         <th class="text-center">Stock</th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (empty($armazones)): ?>
                         <tr>
-                            <td colspan="9" class="text-center py-5">
-                                <i class="bi bi-box fs-1 text-muted"></i>
-                                <p class="mt-3 fw-semibold">No hay armazones registrados</p>
-                                <small class="text-muted">Cuando el cliente confirme el formato de inventario, se habilitará la carga de datos.</small>
+                            <td colspan="11" class="text-center py-5 text-muted">
+                                <i class="bi bi-box fs-1"></i>
+                                <p class="mt-2 fw-semibold">No hay armazones registrados</p>
                             </td>
                         </tr>
                     <?php else: ?>
-                        <?php foreach ($armazones as $a): ?>
-                            <?php
-                                $status = strtolower($a['estado'] ?? '');
-                                $badge = ($status === 'disponible') ? 'bg-success-subtle text-success' :
-                                         (($status === 'baja') ? 'bg-danger-subtle text-danger' : 'bg-warning-subtle text-warning');
-                            ?>
-                            <tr>
-                                <td><?= htmlspecialchars($a['codigo']) ?></td>
-                                <td><?= htmlspecialchars($a['descripcion'] ?? '--') ?></td>
-                                <td><?= htmlspecialchars($a['area']) ?></td>
-                                <td><?= htmlspecialchars($a['nombre_marca'] ?? 'N/A') ?></td>
-                                <td><?= htmlspecialchars($a['material']) ?></td>
-                                <td><?= htmlspecialchars($a['modelo']) ?></td>
-                                <td><?= htmlspecialchars($a['nombre_proveedor'] ?? '') ?></td>
-                                <td>
-                                    <span class="badge rounded-pill <?= $badge ?> px-3 text-capitalize"><?= $status ?></span>
-                                </td>
-                                <td class="text-center"><?= htmlspecialchars($a['cantidad_stock'] ?? $a['stock'] ?? 0) ?></td>
-                            </tr>
+                        <?php foreach ($armazones as $a):
+                            $estado = strtolower($a['estado'] ?? '');
+                            $badge  = match($estado) {
+                                'disponible'  => 'bg-success-subtle text-success',
+                                'baja'        => 'bg-danger-subtle text-danger',
+                                'en_garantia' => 'bg-warning-subtle text-warning',
+                                'dañado'      => 'bg-secondary-subtle text-secondary',
+                                default       => 'bg-light text-dark',
+                            };
+                        ?>
+                        <tr>
+                            <td><?= htmlspecialchars($a['codigo']) ?></td>
+                            <td><?= htmlspecialchars($a['descripcion'] ?? '—') ?></td>
+                            <td><?= htmlspecialchars($a['area'] ?? '—') ?></td>
+                            <td><?= htmlspecialchars($a['nombre_marca'] ?? 'N/A') ?></td>
+                            <td><?= htmlspecialchars($a['material'] ?? '—') ?></td>
+                            <td><?= htmlspecialchars($a['modelo'] ?? '—') ?></td>
+                            <td><?= htmlspecialchars($a['nombre_proveedor'] ?? '—') ?></td>
+                            <td><?= $a['costo'] !== null ? '$' . number_format($a['costo'], 2) : '—' ?></td>
+                            <td>
+                                <span class="badge rounded-pill <?= $badge ?> px-3 text-capitalize">
+                                    <?= htmlspecialchars(str_replace('_', ' ', $estado)) ?>
+                                </span>
+                            </td>
+                            <td class="text-center"><?= (int)($a['cantidad_stock'] ?? 0) ?></td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <a href="/optometria-inventario/public/index.php?view=editar_armazon&id=<?= $a['id'] ?>"
+                                       class="btn btn-outline-secondary btn-sm" title="Editar">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <form method="POST"
+                                          action="/optometria-inventario/src/views/classes/eliminar_armazon.php"
+                                          onsubmit="return confirm('¿Eliminar el armazón <?= htmlspecialchars(addslashes($a['codigo'])) ?>?')">
+                                        <input type="hidden" name="id" value="<?= $a['id'] ?>">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Eliminar">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>
                 </tbody>
             </table>
         </div>
+
+        <!-- PAGINACIÓN -->
         <div class="card-footer bg-white border-0 d-flex justify-content-between align-items-center">
-            <small class="text-muted">Mostrando <?= count($armazones) ?> registros</small>
-            <div class="btn-group gap-2">
-                <button class="btn btn-outline-secondary btn-sm">Anterior</button>
-                <button class="btn btn-success btn-sm">1</button>
-                <button class="btn btn-outline-secondary btn-sm">Siguiente</button>
-            </div>
+            <small class="text-muted">
+                Mostrando <?= count($armazones) ?> de <?= $total_registros ?> registros
+            </small>
+            <?php if ($total_paginas > 1): ?>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item <?= $pagina <= 1 ? 'disabled' : '' ?>">
+                        <a class="page-link" href="<?= urlPagina($pagina - 1) ?>">Anterior</a>
+                    </li>
+                    <?php for ($i = 1; $i <= $total_paginas; $i++): ?>
+                        <li class="page-item <?= $i === $pagina ? 'active' : '' ?>">
+                            <a class="page-link" href="<?= urlPagina($i) ?>"><?= $i ?></a>
+                        </li>
+                    <?php endfor; ?>
+                    <li class="page-item <?= $pagina >= $total_paginas ? 'disabled' : '' ?>">
+                        <a class="page-link" href="<?= urlPagina($pagina + 1) ?>">Siguiente</a>
+                    </li>
+                </ul>
+            </nav>
+            <?php endif; ?>
         </div>
     </div>
+
 </div>
 
 <script src="/optometria-inventario/public/assets/js/bootstrap.bundle.min.js"></script>
 <script>
-const toggle = document.getElementById("menuToggle");
-const menu   = document.getElementById("mobileMenu");
-
-toggle.addEventListener("click", (e) => {
+const toggle = document.getElementById('menuToggle');
+const menu   = document.getElementById('mobileMenu');
+toggle.addEventListener('click', e => {
     e.stopPropagation();
-    menu.classList.toggle("show");
-    toggle.classList.toggle("open");
+    menu.classList.toggle('show');
+    toggle.classList.toggle('open');
 });
-document.addEventListener("click", (e) => {
+document.addEventListener('click', e => {
     if (!toggle.contains(e.target) && !menu.contains(e.target)) {
-        menu.classList.remove("show");
-        toggle.classList.remove("open");
+        menu.classList.remove('show');
+        toggle.classList.remove('open');
     }
 });
-
-function exportarPDF() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const buscar = urlParams.get('buscar') || '';
-    const estado = urlParams.get('estado') || '';
-    const url = `/optometria-inventario/public/generar_reporte.php?buscar=${encodeURIComponent(buscar)}&estado=${encodeURIComponent(estado)}`;
-    window.open(url, '_blank');
-}
 </script>
 </body>
 </html>

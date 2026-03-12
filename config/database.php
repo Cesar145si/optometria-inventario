@@ -1,32 +1,33 @@
 <?php
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'optometria_bd'); // nombre exacto de tu BD
-define('DB_USER', 'root');
-define('DB_PASS', '');
+// ============================================================
+// config/database.php
+// Conexión PDO única para toda la aplicación.
+//
+// PRODUCCIÓN: cambia las constantes DB_USER y DB_PASS antes
+// de subir. Nunca uses root con contraseña vacía en producción.
+// ============================================================
+
+define('DB_HOST',    'localhost');
+define('DB_NAME',    'optometria_bd');
+define('DB_USER',    'root');          // CAMBIAR en producción
+define('DB_PASS',    '');              // CAMBIAR en producción
 define('DB_CHARSET', 'utf8mb4');
 
 try {
-    // Conexión con PDO (sin comillas invertidas en dbname)
     $pdo = new PDO(
-        "mysql:host=" . DB_HOST . ";dbname=" . DB_NAME . ";charset=" . DB_CHARSET,
+        'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=' . DB_CHARSET,
         DB_USER,
-        DB_PASS
-        );
-
-    // Configurar PDO para lanzar excepciones en caso de error
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-
+        DB_PASS,
+        [
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES   => false, // prepared statements reales
+        ]
+    );
+} catch (PDOException $e) {
+    // En producción este mensaje no se muestra al usuario porque
+    // display_errors está apagado en app.php.
+    // El error queda registrado en logs/app_errors.log.
+    http_response_code(500);
+    exit('Error de conexión a la base de datos.');
 }
-catch (PDOException $e) {
-    die("❌ Error de conexión a la base de datos: " . $e->getMessage());
-}
-
-
-/*  Aqui van a venir los parametros de conexion a mariadb 
- 
-Imagina que la base de datos es una bodega con candado.
- 
-database.php es la llave maestra. Tiene grabado el nombre de la bodega, la dirección y la combinación del candado.
- 
-Cada vez que alguien en la aplicación necesita entrar a la bodega, va primero a buscar esa llave en lugar de fabricar una copia propia. Si algún día cambias el candado, solo actualizas esa llave y todos siguen entrando sin problema. */
