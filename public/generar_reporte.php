@@ -141,6 +141,8 @@ if (!empty($_GET['buscar'])) {
     $params = [$busqueda, $busqueda, $busqueda];
 }
 
+$query .= " ORDER BY codigo ASC";
+
 // Filtro de estado
 if (!empty($_GET['estado'])) {
     $query .= " AND LOWER(estado) = ?";
