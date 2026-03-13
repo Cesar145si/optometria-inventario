@@ -172,4 +172,4 @@ if (empty($armazones)) {
     }
 }
 
-$pdf->Output('I', 'Reporte_Inventario.pdf'); // 'I' envía el PDF al navegador
+$pdf->Output('I', 'Reporte_Inventario_Critico.pdf'); // 'I' envía el PDF al navegador
