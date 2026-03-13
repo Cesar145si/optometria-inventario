@@ -142,6 +142,8 @@ if (!empty($_GET['buscar'])) {
     $params = [$busqueda, $busqueda, $busqueda];
 }
 
+$query .= " ORDER BY (created_at) ASC";
+
 // Filtro de estado
 if (!empty($_GET['estado'])) {
     $query .= " AND LOWER(estado) = ?";
@@ -166,13 +168,24 @@ if (empty($armazones)) {
         $today = new DateTime();
 
         $age = $today->diff($start);
+
+        if (intval($age->format('%a')) <90) {
+            $period = 'Activo';
+        } elseif (intval($age->format('%a')) < 150) {
+            $period = 'Lento';
+        } elseif (intval($age->format('%a')) < 399) {
+            $period = 'Viejo';
+        } else {
+            $period = 'Inventario Muerto';
+        }
+        
         $pdf->Row([
             utf8_decode($a['codigo']),
             utf8_decode($a['descripcion']),
             utf8_decode($a['nombre_marca'] ?? 'N/A'),
             utf8_decode($a['modelo']),
-            utf8_decode($age->format('%d días')),
-            utf8_decode($a['estado'])
+            utf8_decode($age->format('%a días')),
+            utf8_decode($period)
         ]);
     }
 }
