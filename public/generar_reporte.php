@@ -6,6 +6,89 @@ require_once __DIR__ . '/../config/database.php';
 
 // 2. CONFIGURACIÓN DE LA CLASE PDF
 class PDF extends FPDF {
+
+    function Row($data) {
+        $widths = [25, 60, 35, 35, 35];
+        $nb = 0;
+
+        // Calculate number of lines needed
+        for($i=0;$i<count($data);$i++){
+            $nb = max($nb, $this->NbLines($widths[$i], $data[$i]));
+        }
+
+        $h = 6 * $nb;
+
+        // Page break check
+        $this->CheckPageBreak($h);
+
+        for($i=0;$i<count($data);$i++){
+            $w = $widths[$i];
+            $x = $this->GetX();
+            $y = $this->GetY();
+
+            $this->Rect($x, $y, $w, $h);
+
+            $this->MultiCell($w, 6, $data[$i], 0);
+
+            $this->SetXY($x+$w, $y);
+        }
+
+        $this->Ln($h);
+    }
+
+    function CheckPageBreak($h){
+        if($this->GetY()+$h > $this->PageBreakTrigger){
+            $this->AddPage($this->CurOrientation);
+        }
+    }
+
+    function NbLines($w, $txt){
+        $cw = &$this->CurrentFont['cw'];
+        if($w==0)
+            $w = $this->w-$this->rMargin-$this->x;
+        $wmax = ($w-2*$this->cMargin)*1000/$this->FontSize;
+        $s = str_replace("\r",'',$txt);
+        $nb = strlen($s);
+        if($nb>0 && $s[$nb-1]=="\n")
+            $nb--;
+        $sep = -1;
+        $i = 0;
+        $j = 0;
+        $l = 0;
+        $nl = 1;
+
+        while($i<$nb){
+            $c = $s[$i];
+            if($c=="\n"){
+                $i++;
+                $sep = -1;
+                $j = $i;
+                $l = 0;
+                $nl++;
+                continue;
+            }
+            if($c==' ')
+                $sep = $i;
+            $l += $cw[$c];
+            if($l>$wmax){
+                if($sep==-1){
+                    if($i==$j)
+                        $i++;
+                }
+                else
+                    $i = $sep+1;
+
+                $sep = -1;
+                $j = $i;
+                $l = 0;
+                $nl++;
+            }
+            else
+                $i++;
+        }
+        return $nl;
+    }
+
     // Cabecera del reporte
     function Header() {
         // Logo - Ajusta la ruta si es necesario
@@ -78,11 +161,13 @@ if (empty($armazones)) {
     $pdf->Cell(0, 10, utf8_decode('No se encontraron resultados para los filtros aplicados.'), 0, 1, 'C');
 } else {
     foreach ($armazones as $a) {
-        $pdf->Cell(25, 7, utf8_decode($a['codigo']), 1);
-        $pdf->Cell(60, 7, utf8_decode(substr($a['descripcion'], 0, 35)), 1);
-        $pdf->Cell(35, 7, utf8_decode($a['nombre_marca'] ?? 'N/A'), 1);
-        $pdf->Cell(35, 7, utf8_decode($a['modelo']), 1);
-        $pdf->Cell(35, 7, utf8_decode($a['estado']), 1, 1);
+        $pdf->Row([
+            utf8_decode($a['codigo']),
+            utf8_decode($a['descripcion']),
+            utf8_decode($a['nombre_marca'] ?? 'N/A'),
+            utf8_decode($a['modelo']),
+            utf8_decode($a['estado'])
+        ]);
     }
 }
 
