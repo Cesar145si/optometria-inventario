@@ -40,6 +40,9 @@ $garantia  = isset($_POST['garantia']) ? 1 : 0;
 $stock     = max(0, intval($_POST['stock'] ?? 1));
 $costo     = !empty($_POST['costo']) ? floatval($_POST['costo']) : null;
 
+// Si tiene garantía el estado inicial es 'en_garantia', si no 'disponible'
+$estado_inicial = $garantia ? 'en_garantia' : 'disponible';
+
 // proveedor_id puede venir vacío (sin proveedor)
 $proveedor_id = !empty($_POST['proveedor']) ? intval($_POST['proveedor']) : null;
 
@@ -78,7 +81,7 @@ try {
         VALUES
             (:codigo, :descripcion, :area, :marca_id, :material, :modelo,
              :proveedor_id, :tiene_garantia, :cantidad_stock, :costo,
-             \'disponible\', :created_by)
+             :estado, :created_by)
     ');
 
     $stmt->execute([
@@ -92,6 +95,7 @@ try {
         'tiene_garantia' => $garantia,
         'cantidad_stock' => $stock,
         'costo'          => $costo,
+        'estado'         => $estado_inicial,
         'created_by'     => $created_by,
     ]);
 

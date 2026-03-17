@@ -69,6 +69,10 @@ $usuarios = $stmtUsuarios->fetchAll();
             <h2 class="page-title">Gestión de Usuarios</h2>
             <p class="page-subtitle">Crea, activa/desactiva y elimina usuarios del sistema</p>
         </div>
+        <a href="/optometria-inventario/public/index.php?view=catalogs"
+           class="btn btn-outline-success btn-sm">
+            <i class=""></i> Proveedores y Marcas
+        </a>
     </div>
 
     <div class="row g-4">
@@ -205,12 +209,11 @@ $usuarios = $stmtUsuarios->fetchAll();
                                     </td>
                                     <td>
                                         <div class="action-btns d-flex gap-1">
-                                            <?php if (!$esAdmin): ?>
                                             <button class="btn-accion" title="<?= $u['activo'] ? 'Desactivar' : 'Activar' ?>"
                                                 onclick="toggleUsuario(this, <?= $u['id'] ?>, <?= $u['activo'] ?>)">
                                                 <?= $u['activo'] ? '🚫' : '✅' ?>
                                             </button>
-                                            
+                                            <?php if (!$esAdmin): ?>
                                             <button class="btn-accion eliminar" title="Eliminar usuario"
                                                 onclick="eliminarUsuario(this, <?= $u['id'] ?>, '<?= htmlspecialchars(addslashes($nombre_completo)) ?>')">
                                                 🗑️
@@ -327,7 +330,7 @@ async function toggleUsuario(btn, id, estadoActual) {
             badge.textContent = nuevoEstado ? 'Activo' : 'Inactivo';
             btn.textContent   = nuevoEstado ? '🚫' : '✅';
             btn.setAttribute('onclick', `toggleUsuario(this,${id},${nuevoEstado})`);
-            showToast('✅ Usuario ' + (nuevoEstado ? 'activado' : 'desactivado'));
+            showToast(' Usuario ' + (nuevoEstado ? 'activado' : 'desactivado'));
         } else showToast('❌ ' + data.msg);
     } catch { showToast('❌ Error de conexión'); }
 }
@@ -342,9 +345,9 @@ async function eliminarUsuario(btn, id, nombre) {
         if (data.ok) {
             btn.closest('tr').remove();
             actualizarConteo();
-            showToast('🗑️ Usuario eliminado.');
-        } else showToast('❌ ' + data.msg);
-    } catch { showToast('❌ Error de conexión'); }
+            showToast(' Usuario eliminado.');
+        } else showToast(' ' + data.msg);
+    } catch { showToast(' Error de conexión'); }
 }
 
 function actualizarConteo() {

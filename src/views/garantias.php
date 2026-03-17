@@ -71,9 +71,11 @@ try {
         $params['prov'] = intval($_GET['proveedor']);
     }
 
-    if (!empty($_GET['estado'])) {
-        $query .= " AND fg.estado = :stat";
-        $params['stat'] = $_GET['estado'];
+    // ── 3c. FILTRO POR ESTADO ───────────────────────────────────────────────
+    $estados_validos_filtro = ['abierto', 'enviado_proveedor', 'resuelto', 'rechazado'];
+    if (!empty($_GET['estado']) && in_array($_GET['estado'], $estados_validos_filtro)) {
+        $query .= " AND fg.estado = :estado_filtro";
+        $params['estado_filtro'] = $_GET['estado'];
     }
 
     $query .= " ORDER BY fg.fecha_apertura DESC, fg.id DESC";
@@ -169,7 +171,7 @@ function formatearFecha($fecha, $meses)
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Garantías — Armazones</title>
-<link href="/optometria-inventario/public/assets/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="/optometria-inventario/public/assets/css/materiales.css">
 <link rel="stylesheet" href="/optometria-inventario/public/assets/css/administrador.css">
 <link rel="stylesheet" href="/optometria-inventario/public/assets/css/garantias.css">
@@ -258,13 +260,6 @@ function formatearFecha($fecha, $meses)
                        placeholder="Buscar por folio, armazón, motivo…"
                        value="<?php echo htmlspecialchars($_GET['buscar'] ?? ''); ?>">
             </div>
-            <select class="filter-select" name="estado" onchange="this.form.submit()">
-                <option value="">Todos los estados</option>
-                <option value="abierto" <?php if (!empty($_GET['estado']) && $_GET['estado'] == 'abierto'): echo htmlspecialchars('selected'); endif ?>>Abiertos</option>
-                <option value="enviado_proveedor" <?php if (!empty($_GET['estado']) && $_GET['estado'] == 'enviado_proveedor'): echo htmlspecialchars('selected'); endif ?>>Con Proveedor</option>
-                <option value="resuelto" <?php if (!empty($_GET['estado']) && $_GET['estado'] == 'resuelto'): echo htmlspecialchars('selected'); endif ?>>Resuelto</option>
-                <option value="rechazado" <?php if (!empty($_GET['estado']) && $_GET['estado'] == 'rechazado'): echo htmlspecialchars('selected'); endif ?>>Rechazados</option>
-            </select>
             <select class="filter-select" name="proveedor" onchange="this.form.submit()">
                 <option value="">Todos los proveedores</option>
                 <?php foreach ($proveedores as $prov): ?>
@@ -275,7 +270,14 @@ function formatearFecha($fecha, $meses)
                 <?php
 endforeach; ?>
             </select>
-            <button type="submit" class="btn btn-guardar btn-sm px-3">Buscar</button>   
+            <select class="filter-select" name="estado" onchange="this.form.submit()">
+                <option value="">Todos los estados</option>
+                <option value="abierto"            <?php echo (($_GET['estado'] ?? '') === 'abierto')            ? 'selected' : ''; ?>>Abierto</option>
+                <option value="enviado_proveedor"  <?php echo (($_GET['estado'] ?? '') === 'enviado_proveedor')  ? 'selected' : ''; ?>>Con proveedor</option>
+                <option value="resuelto"           <?php echo (($_GET['estado'] ?? '') === 'resuelto')           ? 'selected' : ''; ?>>Resuelto</option>
+                <option value="rechazado"          <?php echo (($_GET['estado'] ?? '') === 'rechazado')          ? 'selected' : ''; ?>>Rechazado</option>
+            </select>
+            <button type="submit" class="btn btn-guardar btn-sm px-3">Buscar</button>
             <?php if (!empty($_GET['buscar']) || !empty($_GET['proveedor']) || !empty($_GET['estado'])): ?>
                 <a href="/optometria-inventario/public/index.php?view=garantias" class="btn btn-outline-secondary btn-sm">Limpiar</a>
             <?php
