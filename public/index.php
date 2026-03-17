@@ -36,6 +36,7 @@ $permisos_requeridos = [
     'guardar_usuario'       => 'Gestionar usuarios',
     'eliminar_usuario'      => 'Gestionar usuarios',
     'toggle_usuario'        => 'Gestionar usuarios',
+    'catalogs'              => 'Gestionar usuarios',
     'logout'                => null,
 ];
 
