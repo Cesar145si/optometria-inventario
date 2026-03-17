@@ -110,7 +110,7 @@ class PDF extends FPDF {
         // Celdas del encabezado: Ancho, Alto, Texto, Borde, Siguiente, Alineación, Relleno
         $this->Cell(60, 8, 'TOTAL PRODUCTOS', 1, 0, 'C', true);
         $this->Cell(60, 8, 'TOTAL UNIDADES', 1, 0, 'C', true);
-        $this->Cell(60, 8, 'VALOR INVENTARIO', 1, 0, 'C', true);
+        $this->Cell(60, 8, 'VALOR INVENTARIO', 1, 1, 'C', true);
         $this->SetTextColor(0); // Volver a texto negro
     }
 
@@ -124,11 +124,7 @@ class PDF extends FPDF {
 
 // 3. LÓGICA DE DATOS Y FILTROS
 $query = "
-    SELECT a.*, m.nombre AS nombre_marca, p.nombre AS nombre_proveedor
-    FROM armazones a
-    LEFT JOIN marcas_armazon m ON m.id = a.marca_id
-    LEFT JOIN proveedores p    ON p.id = a.proveedor_id
-    WHERE 1=1
+    SELECT count(id) as UNITS, sum(cantidad_stock) as PRODUCTS, sum(costo*cantidad_stock) as TOTAL FROM armazones WHERE 1;
 ";
 $params = [];
 
@@ -160,9 +156,9 @@ if (empty($armazones)) {
 } else {
     foreach ($armazones as $a) {
         $pdf->Row([
-            utf8_decode($a['codigo']),
-            utf8_decode($a['descripcion']),
-            utf8_decode($a['estado'])
+            utf8_decode($a['UNITS']),
+            utf8_decode($a['PRODUCTS']),
+            utf8_decode("$".$a['TOTAL'])
         ]);
     }
 }
