@@ -65,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <ul style="list-style:none; padding:0; margin:0; font-size:.82rem; opacity:.8; line-height:2;">
                 <li>Diego Isaac Puentes Villa</li>
                 <li>César Eduardo Martínez Ramos</li>
-                <li>Andre Domínguez Fuentes</li>
+                <li>Joel André Domínguez Horta</li>
                 <li>José Ángel Santoyo Moreno</li>
                 <li>Christian Joel De La Fuente Márquez</li>
             </ul>
