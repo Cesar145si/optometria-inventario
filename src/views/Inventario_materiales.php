@@ -1,24 +1,189 @@
 <?php
+// ============================================================
+// src/views/Inventario_materiales.php
+//
+// Rediseñado como tabla (igual que inventario.php de armazones).
+// Al hacer click en una fila se expande mostrando foto y detalle.
+// Incluye botón de reporte PDF para cada pestaña.
+// ============================================================
+
 if (!isset($_SESSION['usuario_id'])) {
     header('Location: /optometria-inventario/public/index.php?view=login');
     exit;
 }
+
+require_once __DIR__ . '/../../config/database.php';
+
 $API = '/optometria-inventario/src/views/api/api_materiales.php';
+
+// ── Pestaña activa ───────────────────────────────────────────
+$tab = $_GET['tab'] ?? 'equipos';
+if (!in_array($tab, ['equipos', 'inmobiliario'])) $tab = 'equipos';
+
+// ── Paginación ───────────────────────────────────────────────
+$por_pagina = 20;
+$pagina     = max(1, intval($_GET['pagina'] ?? 1));
+$offset     = ($pagina - 1) * $por_pagina;
+
+// ── Filtros ──────────────────────────────────────────────────
+$buscar = trim($_GET['buscar'] ?? '');
+$estado_filtro = trim($_GET['estado'] ?? '');
+
+// ── Mensajes ─────────────────────────────────────────────────
+$msg_ok    = !empty($_GET['ok'])    ? 'Operación realizada correctamente.' : '';
+$msg_error = !empty($_GET['error']) ? htmlspecialchars($_GET['error'])     : '';
+
+// ── Solo cargar si hay filtro activo ─────────────────────────
+$hay_filtro = !empty($buscar) || !empty($estado_filtro);
+
+$equipos      = [];
+$inmobiliario = [];
+$total_eq     = 0;
+$total_in     = 0;
+$total_pag_eq = 1;
+$total_pag_in = 1;
+
+if ($hay_filtro) {
+    // ── Query equipos clínicos ───────────────────────────────────
+    $where_eq  = 'WHERE 1=1';
+    $params_eq = [];
+
+    if ($buscar !== '') {
+        $b = '%' . $buscar . '%';
+        $where_eq .= ' AND (
+            ec.codigo                             LIKE :b1 OR
+            ec.nombre                             LIKE :b2 OR
+            me.nombre                             LIKE :b3 OR
+            ec.modelo                             LIKE :b4 OR
+            CAST(ec.cantidad_servicio      AS CHAR) LIKE :b5 OR
+            CAST(ec.cantidad_mantenimiento AS CHAR) LIKE :b6 OR
+            ec.estado                             LIKE :b7
+        )';
+        $params_eq['b1'] = $b; $params_eq['b2'] = $b;
+        $params_eq['b3'] = $b; $params_eq['b4'] = $b;
+        $params_eq['b5'] = $b; $params_eq['b6'] = $b;
+        $params_eq['b7'] = $b;
+    }
+    if ($estado_filtro && $tab === 'equipos') {
+        $where_eq .= ' AND ec.estado = :estado';
+        $params_eq['estado'] = $estado_filtro;
+    }
+
+    $stmtCntEq = $pdo->prepare("SELECT COUNT(*) FROM equipos_clinicos ec LEFT JOIN marcas_equipos me ON me.id = ec.marca_id $where_eq");
+    $stmtCntEq->execute($params_eq);
+    $total_eq     = (int)$stmtCntEq->fetchColumn();
+    $total_pag_eq = max(1, ceil($total_eq / $por_pagina));
+
+    $stmtEq = $pdo->prepare("
+        SELECT ec.id, ec.codigo, ec.nombre, ec.descripcion, ec.modelo,
+               ec.cantidad_total, ec.cantidad_servicio, ec.cantidad_mantenimiento,
+               ec.estado, ec.imagen_url,
+               COALESCE(me.nombre,'S/M') AS marca
+        FROM equipos_clinicos ec
+        LEFT JOIN marcas_equipos me ON me.id = ec.marca_id
+        $where_eq
+        ORDER BY ec.nombre ASC
+        LIMIT :lim OFFSET :off
+    ");
+    foreach ($params_eq as $k => $v) $stmtEq->bindValue($k, $v);
+    $stmtEq->bindValue('lim', $por_pagina, PDO::PARAM_INT);
+    $stmtEq->bindValue('off', $offset,     PDO::PARAM_INT);
+    $stmtEq->execute();
+    $equipos = $stmtEq->fetchAll();
+
+    // ── Query inmobiliario ───────────────────────────────────────
+    $where_in  = 'WHERE 1=1';
+    $params_in = [];
+
+    if ($buscar !== '') {
+        $b = '%' . $buscar . '%';
+        $where_in .= ' AND (
+            i.codigo    LIKE :b1 OR
+            i.nombre    LIKE :b2 OR
+            ci.nombre   LIKE :b3 OR
+            i.estado    LIKE :b4 OR
+            i.ubicacion LIKE :b5
+        )';
+        $params_in['b1'] = $b; $params_in['b2'] = $b;
+        $params_in['b3'] = $b; $params_in['b4'] = $b;
+        $params_in['b5'] = $b;
+    }
+    if ($estado_filtro && $tab === 'inmobiliario') {
+        $where_in .= ' AND i.estado = :estado';
+        $params_in['estado'] = $estado_filtro;
+    }
+
+    $stmtCntIn = $pdo->prepare("SELECT COUNT(*) FROM inmobiliario i LEFT JOIN categorias_inmobiliario ci ON ci.id = i.categoria_id $where_in");
+    $stmtCntIn->execute($params_in);
+    $total_in     = (int)$stmtCntIn->fetchColumn();
+    $total_pag_in = max(1, ceil($total_in / $por_pagina));
+
+    $stmtIn = $pdo->prepare("
+        SELECT i.id, i.codigo, i.nombre, i.descripcion,
+               i.cantidad, i.estado, i.ubicacion, i.imagen_url,
+               COALESCE(ci.nombre,'Sin categoría') AS categoria
+        FROM inmobiliario i
+        LEFT JOIN categorias_inmobiliario ci ON ci.id = i.categoria_id
+        $where_in
+        ORDER BY ci.nombre ASC, i.nombre ASC
+        LIMIT :lim OFFSET :off
+    ");
+    foreach ($params_in as $k => $v) $stmtIn->bindValue($k, $v);
+    $stmtIn->bindValue('lim', $por_pagina, PDO::PARAM_INT);
+    $stmtIn->bindValue('off', $offset,     PDO::PARAM_INT);
+    $stmtIn->execute();
+    $inmobiliario = $stmtIn->fetchAll();
+}
+
+// ── Helper paginación ────────────────────────────────────────
+function urlPagMat($pag) {
+    $p = $_GET; $p['pagina'] = $pag; $p['view'] = 'Inventario_materiales';
+    return '/optometria-inventario/public/index.php?' . http_build_query($p);
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Inventario — Clínica Optometría</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-<link rel="stylesheet" href="/optometria-inventario/public/assets/css/materiales.css">
-<!-- ══ HEADER ════════════════════════════════════════════════════════════ -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario de Equipos — OptiStock</title>
+    <link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap-icons.css">
+    <link rel="stylesheet" href="/optometria-inventario/public/assets/css/materiales.css">
+    <style>
+        .fila-expandible { cursor: pointer; }
+        .fila-expandible:hover { background: #f0faf4; }
+        .detalle-fila { display: none; background: #f8f9fa; }
+        .detalle-fila.abierto { display: table-row; }
+        .detalle-foto {
+            width: 140px; height: 140px; object-fit: cover;
+            border-radius: 8px; border: 1px solid #dee2e6;
+        }
+        .detalle-foto-placeholder {
+            width: 140px; height: 140px; background: #e9ecef;
+            border-radius: 8px; display: flex; align-items: center;
+            justify-content: center; color: #adb5bd; font-size: 2.5rem;
+        }
+        .pill-activo          { background:#e8f5e9; color:#2e7d32; }
+        .pill-en_mantenimiento{ background:#fff3e0; color:#e65100; }
+        .pill-baja            { background:#fce4ec; color:#c62828; }
+        .pill-en_espera       { background:#f3e5f5; color:#6a1b9a; }
+        .pill-en_reparacion   { background:#fff8e1; color:#f57f17; }
+        .pill {
+            display:inline-block; font-size:.72rem; font-weight:700;
+            padding:3px 10px; border-radius:20px;
+        }
+        .expand-icon { transition: transform .2s; display:inline-block; }
+        .expand-icon.abierto { transform: rotate(90deg); }
+    </style>
+</head>
+<body class="bg-light">
+
+<!-- HEADER -->
 <header class="site-header">
     <div class="header-logo">
         <a href="/optometria-inventario/public/index.php?view=inventario">
-            <img src="/optometria-inventario/public/assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
+            <img src="/optometria-inventario/public/assets/img/Logo.png" alt="Logo" class="logo-img">
             <span class="logo-text">Clínica Optometría</span>
         </a>
     </div>
@@ -36,58 +201,418 @@ $API = '/optometria-inventario/src/views/api/api_materiales.php';
     </nav>
 </header>
 
-<!-- ══ SPINNER ════════════════════════════════════════════════════════════ -->
-<div class="spinner-overlay d-none" id="spinner">
-    <div class="spin-ring"></div>
-</div>
+<div class="container mt-4">
 
-<!-- ══ CONTENIDO ══════════════════════════════════════════════════════════ -->
-<div class="page-wrap">
+    <div class="mb-3">
+        <h4 class="fw-semibold">
+            <i class="bi bi-cpu me-2"></i>Inventario — Equipos e Inmobiliario
+        </h4>
+    </div>
 
-    <!-- Cabecera -->
-    <div class="page-top">
-        <div>
-            <h1 class="page-title" id="tituloSeccion">Equipos <span>Clínicos</span></h1>
-            <p class="page-sub" id="subSeccion">Maquinaria y equipamiento médico de la clínica</p>
+    <?php if ($msg_ok): ?>
+        <div class="alert alert-success alert-dismissible">
+            <i class="bi bi-check-circle me-1"></i><?= $msg_ok ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-            <div class="tab-switcher">
-                <button class="tab-btn activa" id="btnTabEquipos">
-                    <i class="bi bi-cpu-fill"></i> Equipos Clínicos
-                    <span class="cnt" id="cntEquipos">0</span>
+    <?php endif; ?>
+    <?php if ($msg_error): ?>
+        <div class="alert alert-danger alert-dismissible">
+            <i class="bi bi-exclamation-triangle me-1"></i><?= $msg_error ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    <?php endif; ?>
+
+    <!-- PESTAÑAS -->
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item">
+            <a class="nav-link <?= $tab === 'equipos' ? 'active' : '' ?>"
+               href="?view=Inventario_materiales&tab=equipos">
+                <i class="bi bi-cpu-fill me-1"></i> Equipos Clínicos
+                <span class="badge bg-secondary ms-1"><?= $total_eq ?></span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link <?= $tab === 'inmobiliario' ? 'active' : '' ?>"
+               href="?view=Inventario_materiales&tab=inmobiliario">
+                <i class="bi bi-building me-1"></i> Inmobiliario
+                <span class="badge bg-secondary ms-1"><?= $total_in ?></span>
+            </a>
+        </li>
+    </ul>
+
+    <!-- BARRA DE BÚSQUEDA -->
+    <div class="card shadow-sm mb-4 border-0">
+        <div class="card-body d-flex align-items-center gap-2 flex-wrap">
+            <form method="GET" action="/optometria-inventario/public/index.php"
+                  class="flex-grow-1 mb-0 d-flex gap-2">
+                <input type="hidden" name="view" value="Inventario_materiales">
+                <input type="hidden" name="tab"  value="<?= htmlspecialchars($tab) ?>">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" name="buscar" class="form-control border-start-0"
+                           placeholder="<?= $tab === 'equipos' ? 'Buscar por código, nombre, marca, modelo, servicio, mant. o estado…' : 'Buscar por código, nombre, categoría, estado o ubicación…' ?>"
+                           value="<?= htmlspecialchars($buscar) ?>">
+                    <button class="btn btn-success" type="submit">Buscar</button>
+                    <?php if ($buscar || $estado_filtro): ?>
+                        <a href="?view=Inventario_materiales&tab=<?= $tab ?>"
+                           class="btn btn-outline-secondary">Limpiar</a>
+                    <?php endif; ?>
+                </div>
+            </form>
+
+            <!-- Filtro estado -->
+            <?php if ($tab === 'equipos'): ?>
+            <div class="dropdown flex-shrink-0">
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button"
+                        data-bs-toggle="dropdown">
+                    <i class="bi bi-funnel"></i> Filtros
                 </button>
-                <button class="tab-btn" id="btnTabInmo">
-                    <i class="bi bi-building"></i> Inmobiliario
-                    <span class="cnt" id="cntInmo">0</span>
-                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item text-success fw-semibold"
+                           href="?view=Inventario_materiales&tab=equipos&estado=activo">Activo</a></li>
+                    <li><a class="dropdown-item text-warning fw-semibold"
+                           href="?view=Inventario_materiales&tab=equipos&estado=en_mantenimiento">En mantenimiento</a></li>
+                    <li><a class="dropdown-item text-danger fw-semibold"
+                           href="?view=Inventario_materiales&tab=equipos&estado=baja">Baja</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item" href="?view=Inventario_materiales&tab=equipos">Quitar filtro</a></li>
+                </ul>
             </div>
-            <button class="btn-verde" id="btnAbrirAgregar">
+            <?php else: ?>
+            <div class="dropdown flex-shrink-0">
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button"
+                        data-bs-toggle="dropdown">
+                    <i class="bi bi-funnel"></i> Filtros
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item text-success fw-semibold"
+                           href="?view=Inventario_materiales&tab=inmobiliario&estado=activo">Activo</a></li>
+                    <li><a class="dropdown-item text-warning fw-semibold"
+                           href="?view=Inventario_materiales&tab=inmobiliario&estado=en_espera">En espera</a></li>
+                    <li><a class="dropdown-item text-warning fw-semibold"
+                           href="?view=Inventario_materiales&tab=inmobiliario&estado=en_reparacion">En reparación</a></li>
+                    <li><a class="dropdown-item text-danger fw-semibold"
+                           href="?view=Inventario_materiales&tab=inmobiliario&estado=baja">Baja</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item" href="?view=Inventario_materiales&tab=inmobiliario">Quitar filtro</a></li>
+                </ul>
+            </div>
+            <?php endif; ?>
+
+            <!-- Reporte PDF -->
+            <a href="/optometria-inventario/public/generar_reporte_materiales.php?tab=<?= $tab ?>&buscar=<?= urlencode($buscar) ?>&estado=<?= urlencode($estado_filtro) ?>"
+               target="_blank" class="btn btn-success flex-shrink-0 <?= !$hay_filtro ? 'disabled' : '' ?>">
+                <i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte
+            </a>
+
+            <!-- Agregar -->
+            <button class="btn btn-success flex-shrink-0" id="btnAbrirAgregar">
                 <i class="bi bi-plus-lg"></i>
-                <span id="lblBtnAgregar">Agregar equipo</span>
+                <span id="lblBtnAgregar"><?= $tab === 'equipos' ? 'Agregar equipo' : 'Agregar item' ?></span>
             </button>
         </div>
     </div>
 
-    <div id="alertaGlobal" class="alert d-none mb-3" role="alert"></div>
-
-    <!-- Pestaña: Equipos Clínicos -->
-    <div id="seccionEquipos">
-        <div class="row g-4" id="contenedorEquipos">
-            <div class="col-12">
-                <div class="empty-state" id="placeholderCarga">
-                    <div class="spin-ring mx-auto mb-3"></div>
-                    <p>Cargando equipos…</p>
-                </div>
-            </div>
+    <!-- ══════════════ TABLA EQUIPOS CLÍNICOS ══════════════ -->
+    <?php if ($tab === 'equipos'): ?>
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-success">
+                    <tr>
+                        <th style="width:30px"></th>
+                        <th>Código</th>
+                        <th>Nombre</th>
+                        <th>Marca</th>
+                        <th>Modelo</th>
+                        <th class="text-center">Total</th>
+                        <th class="text-center">Servicio</th>
+                        <th class="text-center">Mant.</th>
+                        <th>Estado</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($equipos)): ?>
+                        <tr>
+                            <td colspan="10" class="text-center py-5 text-muted">
+                                <?php if ($hay_filtro): ?>
+                                    <i class="bi bi-search fs-1"></i>
+                                    <p class="mt-2 fw-semibold">No se encontraron equipos con ese criterio</p>
+                                <?php else: ?>
+                                    <i class="bi bi-search fs-1"></i>
+                                    <p class="mt-2 fw-semibold">Usa el buscador o los filtros para ver equipos</p>
+                                    <small>También puedes agregar un equipo nuevo con el botón de arriba</small>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php else: ?>
+                        <?php foreach ($equipos as $eq):
+                            $estado = $eq['estado'] ?? 'activo';
+                            $pillClass = 'pill-' . $estado;
+                            $pillaLabel = match($estado) {
+                                'activo'           => 'Activo',
+                                'en_mantenimiento' => 'En mantenimiento',
+                                'baja'             => 'Baja',
+                                default            => $estado,
+                            };
+                        ?>
+                        <!-- Fila principal -->
+                        <tr class="fila-expandible" onclick="toggleDetalle('eq-<?= $eq['id'] ?>', this)">
+                            <td class="text-center">
+                                <i class="bi bi-chevron-right expand-icon" id="icon-eq-<?= $eq['id'] ?>"></i>
+                            </td>
+                            <td><code><?= htmlspecialchars($eq['codigo']) ?></code></td>
+                            <td class="fw-semibold"><?= htmlspecialchars($eq['nombre']) ?></td>
+                            <td><?= htmlspecialchars($eq['marca']) ?></td>
+                            <td><?= htmlspecialchars($eq['modelo'] ?? '—') ?></td>
+                            <td class="text-center"><?= (int)$eq['cantidad_total'] ?></td>
+                            <td class="text-center text-success fw-semibold"><?= (int)$eq['cantidad_servicio'] ?></td>
+                            <td class="text-center <?= $eq['cantidad_mantenimiento'] > 0 ? 'text-warning fw-semibold' : '' ?>">
+                                <?= (int)$eq['cantidad_mantenimiento'] ?>
+                            </td>
+                            <td>
+                                <span class="pill <?= $pillClass ?>"><?= $pillaLabel ?></span>
+                            </td>
+                            <td onclick="event.stopPropagation()">
+                                <div class="d-flex gap-1">
+                                    <button onclick="abrirEditarEq(<?= $eq['id'] ?>)"
+                                            class="btn btn-outline-secondary btn-sm" title="Editar">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button onclick="abrirEliminarEq('<?= $eq['id'] ?>','<?= addslashes($eq['nombre']) ?>','<?= $eq['codigo'] ?>')"
+                                            class="btn btn-outline-danger btn-sm" title="Eliminar">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <!-- Fila de detalle expandible -->
+                        <tr class="detalle-fila" id="eq-<?= $eq['id'] ?>">
+                            <td colspan="10">
+                                <div class="d-flex gap-4 p-3">
+                                    <!-- Foto -->
+                                    <div class="flex-shrink-0">
+                                        <?php if (!empty($eq['imagen_url'])): ?>
+                                            <img src="<?= htmlspecialchars($eq['imagen_url']) ?>"
+                                                 class="detalle-foto"
+                                                 alt="<?= htmlspecialchars($eq['nombre']) ?>"
+                                                 onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                                            <div class="detalle-foto-placeholder" style="display:none">
+                                                <i class="bi bi-cpu"></i>
+                                            </div>
+                                        <?php else: ?>
+                                            <div class="detalle-foto-placeholder">
+                                                <i class="bi bi-cpu"></i>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
+                                    <!-- Detalle -->
+                                    <div class="flex-grow-1">
+                                        <h6 class="fw-bold mb-2"><?= htmlspecialchars($eq['nombre']) ?></h6>
+                                        <div class="row g-2 small text-muted">
+                                            <div class="col-sm-3"><strong>Código:</strong> <?= htmlspecialchars($eq['codigo']) ?></div>
+                                            <div class="col-sm-3"><strong>Marca:</strong> <?= htmlspecialchars($eq['marca']) ?></div>
+                                            <div class="col-sm-3"><strong>Modelo:</strong> <?= htmlspecialchars($eq['modelo'] ?? '—') ?></div>
+                                            <div class="col-sm-3"><strong>Estado:</strong> <?= $pillaLabel ?></div>
+                                            <div class="col-sm-3"><strong>Total:</strong> <?= (int)$eq['cantidad_total'] ?></div>
+                                            <div class="col-sm-3"><strong>En servicio:</strong> <?= (int)$eq['cantidad_servicio'] ?></div>
+                                            <div class="col-sm-3"><strong>En mant.:</strong> <?= (int)$eq['cantidad_mantenimiento'] ?></div>
+                                        </div>
+                                        <?php if (!empty($eq['descripcion'])): ?>
+                                            <p class="mt-2 mb-0 small"><?= htmlspecialchars($eq['descripcion']) ?></p>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+        <!-- Paginación equipos -->
+        <div class="card-footer bg-white border-0 d-flex justify-content-between align-items-center">
+            <small class="text-muted">Mostrando <?= count($equipos) ?> de <?= $total_eq ?> registros</small>
+            <?php if ($total_pag_eq > 1): ?>
+            <nav><ul class="pagination pagination-sm mb-0">
+                <li class="page-item <?= $pagina <= 1 ? 'disabled' : '' ?>">
+                    <a class="page-link" href="<?= urlPagMat($pagina-1) ?>">Anterior</a>
+                </li>
+                <?php for ($i = 1; $i <= $total_pag_eq; $i++): ?>
+                    <li class="page-item <?= $i === $pagina ? 'active' : '' ?>">
+                        <a class="page-link" href="<?= urlPagMat($i) ?>"><?= $i ?></a>
+                    </li>
+                <?php endfor; ?>
+                <li class="page-item <?= $pagina >= $total_pag_eq ? 'disabled' : '' ?>">
+                    <a class="page-link" href="<?= urlPagMat($pagina+1) ?>">Siguiente</a>
+                </li>
+            </ul></nav>
+            <?php endif; ?>
         </div>
     </div>
+    <?php endif; ?>
 
-    <!-- Pestaña: Inmobiliario -->
-    <div id="seccionInmo" class="d-none">
-        <div id="contenedorInmo"></div>
+    <!-- ══════════════ TABLA INMOBILIARIO ══════════════ -->
+    <?php if ($tab === 'inmobiliario'): ?>
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-success">
+                    <tr>
+                        <th style="width:30px"></th>
+                        <th>Código</th>
+                        <th>Nombre</th>
+                        <th>Categoría</th>
+                        <th class="text-center">Cantidad</th>
+                        <th>Estado</th>
+                        <th>Ubicación</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($inmobiliario)): ?>
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <?php if ($hay_filtro): ?>
+                                    <i class="bi bi-search fs-1"></i>
+                                    <p class="mt-2 fw-semibold">No se encontraron items con ese criterio</p>
+                                <?php else: ?>
+                                    <i class="bi bi-search fs-1"></i>
+                                    <p class="mt-2 fw-semibold">Usa el buscador o los filtros para ver inmobiliario</p>
+                                    <small>También puedes agregar un item nuevo con el botón de arriba</small>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php else: ?>
+                        <?php foreach ($inmobiliario as $it):
+                            $estado = $it['estado'] ?? 'activo';
+                            $pillClass = 'pill-' . $estado;
+                            $pillaLabel = match($estado) {
+                                'activo'        => 'Activo',
+                                'en_espera'     => 'En espera',
+                                'en_reparacion' => 'En reparación',
+                                'baja'          => 'Baja',
+                                default         => $estado,
+                            };
+                        ?>
+                        <!-- Fila principal -->
+                        <tr class="fila-expandible" onclick="toggleDetalle('inm-<?= $it['id'] ?>', this)">
+                            <td class="text-center">
+                                <i class="bi bi-chevron-right expand-icon" id="icon-inm-<?= $it['id'] ?>"></i>
+                            </td>
+                            <td><code><?= htmlspecialchars($it['codigo']) ?></code></td>
+                            <td class="fw-semibold"><?= htmlspecialchars($it['nombre']) ?></td>
+                            <td><?= htmlspecialchars($it['categoria']) ?></td>
+                            <td class="text-center"><?= (int)$it['cantidad'] ?></td>
+                            <td>
+                                <span class="pill <?= $pillClass ?>"><?= $pillaLabel ?></span>
+                            </td>
+                            <td><?= htmlspecialchars($it['ubicacion'] ?? '—') ?></td>
+                            <td onclick="event.stopPropagation()">
+                                <div class="d-flex gap-1">
+                                    <button onclick="abrirEditarInmo(<?= $it['id'] ?>)"
+                                            class="btn btn-outline-secondary btn-sm" title="Editar">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button onclick="abrirEliminarInmo('<?= $it['id'] ?>','<?= addslashes($it['nombre']) ?>','<?= $it['codigo'] ?>')"
+                                            class="btn btn-outline-danger btn-sm" title="Eliminar">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <!-- Fila de detalle expandible -->
+                        <tr class="detalle-fila" id="inm-<?= $it['id'] ?>">
+                            <td colspan="8">
+                                <div class="d-flex gap-4 p-3">
+                                    <!-- Foto -->
+                                    <div class="flex-shrink-0">
+                                        <?php if (!empty($it['imagen_url'])): ?>
+                                            <img src="<?= htmlspecialchars($it['imagen_url']) ?>"
+                                                 class="detalle-foto"
+                                                 alt="<?= htmlspecialchars($it['nombre']) ?>"
+                                                 onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                                            <div class="detalle-foto-placeholder" style="display:none">
+                                                <i class="bi bi-building"></i>
+                                            </div>
+                                        <?php else: ?>
+                                            <div class="detalle-foto-placeholder">
+                                                <i class="bi bi-building"></i>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
+                                    <!-- Detalle -->
+                                    <div class="flex-grow-1">
+                                        <h6 class="fw-bold mb-2"><?= htmlspecialchars($it['nombre']) ?></h6>
+                                        <div class="row g-2 small text-muted">
+                                            <div class="col-sm-3"><strong>Código:</strong> <?= htmlspecialchars($it['codigo']) ?></div>
+                                            <div class="col-sm-3"><strong>Categoría:</strong> <?= htmlspecialchars($it['categoria']) ?></div>
+                                            <div class="col-sm-3"><strong>Estado:</strong> <?= $pillaLabel ?></div>
+                                            <div class="col-sm-3"><strong>Cantidad:</strong> <?= (int)$it['cantidad'] ?></div>
+                                            <div class="col-sm-6"><strong>Ubicación:</strong> <?= htmlspecialchars($it['ubicacion'] ?? '—') ?></div>
+                                        </div>
+                                        <?php if (!empty($it['descripcion'])): ?>
+                                            <p class="mt-2 mb-0 small"><?= htmlspecialchars($it['descripcion']) ?></p>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+        <!-- Paginación inmobiliario -->
+        <div class="card-footer bg-white border-0 d-flex justify-content-between align-items-center">
+            <small class="text-muted">Mostrando <?= count($inmobiliario) ?> de <?= $total_in ?> registros</small>
+            <?php if ($total_pag_in > 1): ?>
+            <nav><ul class="pagination pagination-sm mb-0">
+                <li class="page-item <?= $pagina <= 1 ? 'disabled' : '' ?>">
+                    <a class="page-link" href="<?= urlPagMat($pagina-1) ?>">Anterior</a>
+                </li>
+                <?php for ($i = 1; $i <= $total_pag_in; $i++): ?>
+                    <li class="page-item <?= $i === $pagina ? 'active' : '' ?>">
+                        <a class="page-link" href="<?= urlPagMat($i) ?>"><?= $i ?></a>
+                    </li>
+                <?php endfor; ?>
+                <li class="page-item <?= $pagina >= $total_pag_in ? 'disabled' : '' ?>">
+                    <a class="page-link" href="<?= urlPagMat($pagina+1) ?>">Siguiente</a>
+                </li>
+            </ul></nav>
+            <?php endif; ?>
+        </div>
     </div>
+    <?php endif; ?>
 
-</div><!-- /page-wrap -->
+</div>
+
+<script src="/optometria-inventario/public/assets/js/bootstrap.bundle.min.js"></script>
+<script>
+// Menú hamburguesa
+const toggle = document.getElementById('menuToggle');
+const menu   = document.getElementById('mobileMenu');
+toggle.addEventListener('click', e => { e.stopPropagation(); menu.classList.toggle('show'); toggle.classList.toggle('open'); });
+document.addEventListener('click', e => {
+    if (!toggle.contains(e.target) && !menu.contains(e.target)) { menu.classList.remove('show'); toggle.classList.remove('open'); }
+});
+
+// Expandir/colapsar fila de detalle
+function toggleDetalle(id, fila) {
+    const detalle = document.getElementById(id);
+    const icon    = document.getElementById('icon-' + id);
+    const abierto = detalle.classList.contains('abierto');
+    document.querySelectorAll('.detalle-fila.abierto').forEach(el => el.classList.remove('abierto'));
+    document.querySelectorAll('.expand-icon.abierto').forEach(el => el.classList.remove('abierto'));
+    if (!abierto) {
+        detalle.classList.add('abierto');
+        icon.classList.add('abierto');
+    }
+}
+</script>
 
 <!-- ══════════════════════════════════════════════════════════════════════
      MODAL — Agregar / Editar equipo clínico
@@ -95,7 +620,7 @@ $API = '/optometria-inventario/src/views/api/api_materiales.php';
 <div class="modal fade" id="modalEquipo" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
-      <div class="modal-header mh-verde">
+      <div class="modal-header bg-success text-white">
         <h5 class="modal-title" id="tituloModalEquipo">
             <i class="bi bi-plus-circle me-2"></i>Agregar equipo clínico
         </h5>
@@ -104,18 +629,14 @@ $API = '/optometria-inventario/src/views/api/api_materiales.php';
       <div class="modal-body">
         <input type="hidden" id="equipoId">
         <div class="row g-3">
-
           <div class="col-sm-8">
             <label class="form-label">Nombre <span class="text-danger">*</span></label>
-            <input type="text" class="form-control" id="equipoNombre"
-                   placeholder="Ej. Autorrefractómetro">
+            <input type="text" class="form-control" id="equipoNombre" placeholder="Ej. Autorrefractómetro">
           </div>
           <div class="col-sm-4">
             <label class="form-label">Código <small class="text-muted fw-normal">(auto)</small></label>
-            <input type="text" class="form-control" id="equipoCodigo" disabled
-                   placeholder="EC-AUT-001">
+            <input type="text" class="form-control" id="equipoCodigo" disabled placeholder="EC-AUT-001">
           </div>
-
           <div class="col-sm-6">
             <label class="form-label">Marca</label>
             <div class="input-group">
@@ -126,43 +647,37 @@ $API = '/optometria-inventario/src/views/api/api_materiales.php';
                     <i class="bi bi-plus-lg"></i>
                 </button>
             </div>
-            <div id="formMarcaRapida" class="d-none rapida-wrap">
+            <div id="formMarcaRapida" class="d-none mt-2">
                 <div class="input-group input-group-sm">
-                    <input type="text" class="form-control" id="inputMarcaRapida"
-                           placeholder="Nueva marca">
-                    <button class="btn btn-success" id="btnGuardarMarcaRapida">
-                        <i class="bi bi-check-lg"></i>
-                    </button>
-                    <button class="btn btn-secondary" id="btnCancelarMarcaRapida">
-                        <i class="bi bi-x-lg"></i>
-                    </button>
+                    <input type="text" class="form-control" id="inputMarcaRapida" placeholder="Nueva marca">
+                    <button class="btn btn-success" id="btnGuardarMarcaRapida"><i class="bi bi-check-lg"></i></button>
+                    <button class="btn btn-secondary" id="btnCancelarMarcaRapida"><i class="bi bi-x-lg"></i></button>
                 </div>
             </div>
           </div>
-
           <div class="col-sm-6">
             <label class="form-label">Modelo</label>
             <input type="text" class="form-control" id="equipoModelo" placeholder="Ej. KR-800">
           </div>
-
           <div class="col-12">
             <label class="form-label">Foto del equipo</label>
-            <div class="foto-drop" id="fotoDropEq">
-                <input type="file" id="equipoFoto" accept="image/*">
-                <img class="foto-drop__preview" id="equipoFotoPreview" src="" alt="Preview">
-                <div class="foto-drop__label" id="equipoFotoLabel">
-                    <i class="bi bi-image"></i>
-                    Arrastra una imagen o haz clic para seleccionar
+            <div class="border rounded p-3 text-center position-relative" id="fotoDropEq"
+                 style="cursor:pointer; min-height:100px;">
+                <input type="file" id="equipoFoto" accept="image/*"
+                       style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+                <img id="equipoFotoPreview" src="" alt="Preview"
+                     style="max-height:120px;display:none;margin:auto;">
+                <div id="equipoFotoLabel">
+                    <i class="bi bi-image fs-3 text-muted"></i>
+                    <p class="text-muted small mb-0">Arrastra una imagen o haz clic para seleccionar</p>
                 </div>
             </div>
           </div>
-
           <div class="col-12">
             <label class="form-label">Descripción</label>
             <textarea class="form-control" id="equipoDesc" rows="2"
                       placeholder="Uso clínico, características…"></textarea>
           </div>
-
           <div class="col-12">
             <label class="form-label">Cantidades</label>
             <div class="row g-2">
@@ -175,14 +690,14 @@ $API = '/optometria-inventario/src/views/api/api_materiales.php';
                 </div>
                 <div class="col-4">
                     <div class="input-group">
-                        <span class="input-group-text"><i class="bi bi-check-circle" style="color:var(--exito)"></i></span>
+                        <span class="input-group-text"><i class="bi bi-check-circle text-success"></i></span>
                         <input type="number" class="form-control" id="equipoCantServicio" min="0" value="1">
                         <span class="input-group-text" style="font-size:.75rem">Servicio</span>
                     </div>
                 </div>
                 <div class="col-4">
                     <div class="input-group">
-                        <span class="input-group-text"><i class="bi bi-tools" style="color:var(--ambar)"></i></span>
+                        <span class="input-group-text"><i class="bi bi-tools text-warning"></i></span>
                         <input type="number" class="form-control" id="equipoCantMant" min="0" value="0">
                         <span class="input-group-text" style="font-size:.75rem">Mant.</span>
                     </div>
@@ -190,7 +705,6 @@ $API = '/optometria-inventario/src/views/api/api_materiales.php';
             </div>
             <small class="text-muted">Servicio + Mantenimiento no puede superar el Total.</small>
           </div>
-
           <div class="col-sm-6">
             <label class="form-label">Estado</label>
             <select class="form-select" id="equipoEstado">
@@ -199,13 +713,12 @@ $API = '/optometria-inventario/src/views/api/api_materiales.php';
                 <option value="baja">Baja</option>
             </select>
           </div>
-
         </div>
         <div class="alert d-none mt-3" id="alertaEquipo"></div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <button class="btn-verde" id="btnGuardarEquipo">
+        <button class="btn btn-success" id="btnGuardarEquipo">
             <i class="bi bi-floppy me-1"></i> Guardar
         </button>
       </div>
@@ -213,26 +726,24 @@ $API = '/optometria-inventario/src/views/api/api_materiales.php';
   </div>
 </div>
 
-<!-- ══════════════════════════════════════════════════════════════════════
-     MODAL — Confirmar eliminación equipo
-══════════════════════════════════════════════════════════════════════════ -->
-<div class="modal fade" id="modalEliminar" tabindex="-1" aria-hidden="true">
+<!-- MODAL — Confirmar eliminación equipo -->
+<div class="modal fade" id="modalEliminarEq" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
-      <div class="modal-header mh-rojo">
+      <div class="modal-header bg-danger text-white">
         <h5 class="modal-title"><i class="bi bi-trash me-2"></i>Eliminar equipo</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
-        <p>¿Confirmas la eliminación de <strong id="nombreEliminar"></strong>
-           <code id="codigoEliminar"></code>?</p>
+        <p>¿Confirmas la eliminación de <strong id="nombreEliminarEq"></strong>
+           <code id="codigoEliminarEq"></code>?</p>
         <p class="text-danger small mb-0">
             <i class="bi bi-exclamation-triangle me-1"></i>Esta acción no se puede deshacer.
         </p>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <button class="btn btn-danger" id="btnConfirmarEliminar">
+        <button class="btn btn-danger" id="btnConfirmarEliminarEq">
             <i class="bi bi-trash me-1"></i> Sí, eliminar
         </button>
       </div>
@@ -240,13 +751,11 @@ $API = '/optometria-inventario/src/views/api/api_materiales.php';
   </div>
 </div>
 
-<!-- ══════════════════════════════════════════════════════════════════════
-     MODAL — Agregar / Editar inmobiliario
-══════════════════════════════════════════════════════════════════════════ -->
+<!-- MODAL — Agregar / Editar inmobiliario -->
 <div class="modal fade" id="modalInmo" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
-      <div class="modal-header mh-verde">
+      <div class="modal-header bg-success text-white">
         <h5 class="modal-title" id="tituloModalInmo">
             <i class="bi bi-plus-circle me-2"></i>Agregar inmobiliario
         </h5>
@@ -255,7 +764,6 @@ $API = '/optometria-inventario/src/views/api/api_materiales.php';
       <div class="modal-body">
         <input type="hidden" id="inmoId">
         <div class="row g-3">
-
           <div class="col-sm-8">
             <label class="form-label">Nombre <span class="text-danger">*</span></label>
             <input type="text" class="form-control" id="inmoNombre"
@@ -263,52 +771,45 @@ $API = '/optometria-inventario/src/views/api/api_materiales.php';
           </div>
           <div class="col-sm-4">
             <label class="form-label">Código <small class="text-muted fw-normal">(auto)</small></label>
-            <input type="text" class="form-control" id="inmoCodigo" disabled
-                   placeholder="INM-SIL-001">
+            <input type="text" class="form-control" id="inmoCodigo" disabled placeholder="INM-SIL-001">
           </div>
-
           <div class="col-sm-6">
             <label class="form-label">Categoría <span class="text-danger">*</span></label>
             <div class="input-group">
                 <select class="form-select" id="inmoCategoria">
-                    <option selected hidden value="">— Selecciona —</option>
+                    <option value="">— Selecciona —</option>
                 </select>
                 <button class="btn btn-outline-secondary" type="button" id="btnNuevaCategoria">
                     <i class="bi bi-plus-lg"></i>
                 </button>
             </div>
-            <div id="formCatRapida" class="d-none rapida-wrap">
+            <div id="formCatRapida" class="d-none mt-2">
                 <div class="input-group input-group-sm">
-                    <input type="text" class="form-control" id="inputCatRapida"
-                           placeholder="Nueva categoría">
-                    <button class="btn btn-success" id="btnGuardarCatRapida">
-                        <i class="bi bi-check-lg"></i>
-                    </button>
-                    <button class="btn btn-secondary" id="btnCancelarCatRapida">
-                        <i class="bi bi-x-lg"></i>
-                    </button>
+                    <input type="text" class="form-control" id="inputCatRapida" placeholder="Nueva categoría">
+                    <button class="btn btn-success" id="btnGuardarCatRapida"><i class="bi bi-check-lg"></i></button>
+                    <button class="btn btn-secondary" id="btnCancelarCatRapida"><i class="bi bi-x-lg"></i></button>
                 </div>
             </div>
           </div>
-
           <div class="col-12">
             <label class="form-label">Foto del item</label>
-            <div class="foto-drop" id="fotoDropInmo">
-                <input type="file" id="inmoFoto" accept="image/*">
-                <img class="foto-drop__preview" id="inmoFotoPreview" src="" alt="Preview">
-                <div class="foto-drop__label" id="inmoFotoLabel">
-                    <i class="bi bi-image"></i>
-                    Arrastra una imagen o haz clic para seleccionar
+            <div class="border rounded p-3 text-center position-relative" id="fotoDropInmo"
+                 style="cursor:pointer; min-height:100px;">
+                <input type="file" id="inmoFoto" accept="image/*"
+                       style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+                <img id="inmoFotoPreview" src="" alt="Preview"
+                     style="max-height:120px;display:none;margin:auto;">
+                <div id="inmoFotoLabel">
+                    <i class="bi bi-image fs-3 text-muted"></i>
+                    <p class="text-muted small mb-0">Arrastra una imagen o haz clic para seleccionar</p>
                 </div>
-            </div>
           </div>
-
+          </div>
           <div class="col-12">
             <label class="form-label">Descripción</label>
             <textarea class="form-control" id="inmoDesc" rows="2"
                       placeholder="Color, características, observaciones…"></textarea>
           </div>
-
           <div class="col-sm-6">
             <label class="form-label">Cantidad</label>
             <input type="number" class="form-control" id="inmoCantidad" min="1" value="1">
@@ -322,13 +823,12 @@ $API = '/optometria-inventario/src/views/api/api_materiales.php';
                 <option value="baja">Baja</option>
             </select>
           </div>
-
         </div>
         <div class="alert d-none mt-3" id="alertaInmo"></div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <button class="btn-verde" id="btnGuardarInmo">
+        <button class="btn btn-success" id="btnGuardarInmo">
             <i class="bi bi-floppy me-1"></i> Guardar
         </button>
       </div>
@@ -336,11 +836,11 @@ $API = '/optometria-inventario/src/views/api/api_materiales.php';
   </div>
 </div>
 
-<!-- Modal eliminar inmobiliario -->
+<!-- MODAL — Confirmar eliminación inmobiliario -->
 <div class="modal fade" id="modalEliminarInmo" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
-      <div class="modal-header mh-rojo">
+      <div class="modal-header bg-danger text-white">
         <h5 class="modal-title"><i class="bi bi-trash me-2"></i>Eliminar registro</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
@@ -361,34 +861,20 @@ $API = '/optometria-inventario/src/views/api/api_materiales.php';
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script>
 /* ══════════════════════════════════════════════════════
-   CONFIG & UTILS
+   API helper
 ══════════════════════════════════════════════════════ */
-const API = '<?= $API ?>';
-const $id  = id => document.getElementById(id);
-const spinner      = $id('spinner');
-const alertaGlobal = $id('alertaGlobal');
+const API_URL = '<?= $API ?>';
 
-const showSpinner = () => spinner.classList.remove('d-none');
-const hideSpinner = () => spinner.classList.add('d-none');
-
-function showAlert(el, msg, tipo = 'danger') {
-    el.className = `alert alert-${tipo}`;
-    el.innerHTML = msg;
-    el.classList.remove('d-none');
-}
-const hideAlert = el => el.classList.add('d-none');
-
-async function api(action, data = null, method = 'GET') {
-    let url = `${API}?action=${action}`;
+async function apiCall(action, data = null, method = 'GET') {
+    let url = `${API_URL}?action=${action}`;
     const opts = { method, headers: { 'Content-Type': 'application/json' } };
     if (method === 'GET' && data) {
         url += '&' + new URLSearchParams(data).toString();
     } else if (data) {
-        opts.body    = JSON.stringify({ action, ...data });
-        opts.method  = 'POST';
+        opts.body   = JSON.stringify({ action, ...data });
+        opts.method = 'POST';
     }
     const res  = await fetch(url, opts);
     const json = await res.json();
@@ -396,527 +882,374 @@ async function api(action, data = null, method = 'GET') {
     return json;
 }
 
-/* ══════════════════════════════════════════════════════
-   FOTO — leer archivo y mostrar preview
-══════════════════════════════════════════════════════ */
-function initFotoDrop(inputId, previewId, labelId, dropId) {
-    const input   = $id(inputId);
-    const preview = $id(previewId);
-    const label   = $id(labelId);
-    const drop    = $id(dropId);
+function showAlert(el, msg, tipo = 'danger') {
+    el.className = `alert alert-${tipo}`;
+    el.innerHTML = msg;
+    el.classList.remove('d-none');
+}
 
-    function mostrar(file) {
+/* ══════════════════════════════════════════════════════
+   FOTO preview
+══════════════════════════════════════════════════════ */
+function initFoto(inputId, previewId, labelId) {
+    const input   = document.getElementById(inputId);
+    const preview = document.getElementById(previewId);
+    const label   = document.getElementById(labelId);
+
+    input.addEventListener('change', () => {
+        const file = input.files[0];
         if (!file || !file.type.startsWith('image/')) return;
-        fotoBase64(file)
         const reader = new FileReader();
         reader.onload = e => {
-            preview.src = e.target.result;
-            preview.classList.add('visible');
-            label.style.display = 'none';
+            preview.src          = e.target.result;
+            preview.style.display = 'block';
+            label.style.display  = 'none';
         };
         reader.readAsDataURL(file);
-    }
-
-    input.addEventListener('change', () => mostrar(input.files[0]));
-    drop.addEventListener('dragover',  e => { e.preventDefault(); drop.classList.add('dragover'); });
-    drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
-    drop.addEventListener('drop', e => {
-        e.preventDefault(); drop.classList.remove('dragover');
-        const file = e.dataTransfer.files[0];
-
-        const dt = new DataTransfer();
-        dt.items.add(file);
-        input.files = dt.files;
-
-        mostrar(file);
     });
 }
 
 function limpiarFoto(previewId, labelId, inputId) {
-    const preview = $id(previewId);
-    preview.src = ''; preview.classList.remove('visible');
-    $id(labelId).style.display = '';
-    $id(inputId).value = '';
+    const preview = document.getElementById(previewId);
+    preview.src          = '';
+    preview.style.display = 'none';
+    document.getElementById(labelId).style.display = '';
+    document.getElementById(inputId).value = '';
 }
 
 async function fotoBase64(inputId) {
-    const file = $id(inputId).files[0];
+    const file = document.getElementById(inputId).files[0];
     if (!file) return null;
     return new Promise(res => {
         const r = new FileReader();
-        r.onload = e => res(e.target.result); // data:image/...;base64,...
+        r.onload = e => res(e.target.result);
         r.readAsDataURL(file);
     });
 }
 
-// Inicializar ambos dropzones
-initFotoDrop('equipoFoto', 'equipoFotoPreview', 'equipoFotoLabel', 'fotoDropEq');
-initFotoDrop('inmoFoto',   'inmoFotoPreview',   'inmoFotoLabel',   'fotoDropInmo');
+initFoto('equipoFoto', 'equipoFotoPreview', 'equipoFotoLabel');
+initFoto('inmoFoto',   'inmoFotoPreview',   'inmoFotoLabel');
 
 /* ══════════════════════════════════════════════════════
-   ESTADO GLOBAL
+   Estado local de marcas y categorías
 ══════════════════════════════════════════════════════ */
-let equipos      = [];
-let marcas       = [];
-let inmobiliario = [];
-let categorias   = [];
-let eliminarId   = null;
-let eliminarInmoId = null;
-let tabActiva    = 'equipos';
+let _marcas     = [];
+let _categorias = [];
+let _elimEqId   = null;
+let _elimInmoId = null;
 
-/* ══════════════════════════════════════════════════════
-   CARGA INICIAL
-══════════════════════════════════════════════════════ */
-async function cargarTodo() {
-    showSpinner();
+async function cargarMarcasYCategorias() {
     try {
-        [equipos, marcas, inmobiliario, categorias] = await Promise.all([
-            api('listar_equipos'),
-            api('listar_marcas'),
-            api('listar_inmobiliario'),
-            api('listar_categorias')
+        [_marcas, _categorias] = await Promise.all([
+            apiCall('listar_marcas'),
+            apiCall('listar_categorias')
         ]);
-        renderEquipos();
-        renderInmobiliario();
         poblarMarcas();
         poblarCategorias();
-        $id('cntEquipos').textContent = equipos.length;
-        $id('cntInmo').textContent    = inmobiliario.length;
     } catch(e) {
-        showAlert(alertaGlobal, '⚠ ' + e.message);
-    } finally {
-        hideSpinner();
-        $id('placeholderCarga')?.remove();
+        console.error('Error cargando catálogos:', e.message);
     }
+}
+
+function poblarMarcas() {
+    const sel = document.getElementById('equipoMarca');
+    const val = sel.value;
+    sel.innerHTML = '<option value="">— Sin marca —</option>';
+    _marcas.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.id; opt.textContent = m.nombre;
+        sel.appendChild(opt);
+    });
+    sel.value = val;
+}
+
+function poblarCategorias() {
+    const sel = document.getElementById('inmoCategoria');
+    const val = sel.value;
+    sel.innerHTML = '<option value="">— Selecciona —</option>';
+    _categorias.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id; opt.textContent = c.nombre;
+        sel.appendChild(opt);
+    });
+    sel.value = val;
 }
 
 /* ══════════════════════════════════════════════════════
-   SWITCHER
+   Modales Bootstrap
 ══════════════════════════════════════════════════════ */
-$id('btnTabEquipos').addEventListener('click', () => cambiarTab('equipos'));
-$id('btnTabInmo').addEventListener('click',    () => cambiarTab('inmo'));
+const modalEq      = new bootstrap.Modal(document.getElementById('modalEquipo'));
+const modalElimEq  = new bootstrap.Modal(document.getElementById('modalEliminarEq'));
+const modalInmo    = new bootstrap.Modal(document.getElementById('modalInmo'));
+const modalElimInmo = new bootstrap.Modal(document.getElementById('modalEliminarInmo'));
 
-function cambiarTab(tab) {
-    tabActiva = tab;
-    const eq = tab === 'equipos';
-    $id('btnTabEquipos').classList.toggle('activa', eq);
-    $id('btnTabInmo').classList.toggle('activa', !eq);
-    $id('seccionEquipos').classList.toggle('d-none', !eq);
-    $id('seccionInmo').classList.toggle('d-none', eq);
-    if (eq) {
-        $id('tituloSeccion').innerHTML = 'Equipos <span>Clínicos</span>';
-        $id('subSeccion').textContent  = 'Maquinaria y equipamiento médico de la clínica';
-        $id('lblBtnAgregar').textContent = 'Agregar equipo';
-    } else {
-        $id('tituloSeccion').innerHTML = 'Inmobiliario <span>y Mobiliario</span>';
-        $id('subSeccion').textContent  = 'Muebles, laptops y equipos de oficina';
-        $id('lblBtnAgregar').textContent = 'Agregar item';
-    }
-}
-
-$id('btnAbrirAgregar').addEventListener('click', () => {
-    if (tabActiva === 'equipos') {
-        limpiarEq();
-        $id('tituloModalEquipo').innerHTML =
+/* ══════════════════════════════════════════════════════
+   Botón Agregar — abre modal según pestaña activa
+══════════════════════════════════════════════════════ */
+document.getElementById('btnAbrirAgregar').addEventListener('click', () => {
+    const tab = new URLSearchParams(window.location.search).get('tab') || 'equipos';
+    if (tab === 'equipos') {
+        limpiarFormEq();
+        document.getElementById('tituloModalEquipo').innerHTML =
             '<i class="bi bi-plus-circle me-2"></i>Agregar equipo clínico';
         modalEq.show();
     } else {
-        limpiarInmo();
-        $id('tituloModalInmo').innerHTML =
+        limpiarFormInmo();
+        document.getElementById('tituloModalInmo').innerHTML =
             '<i class="bi bi-plus-circle me-2"></i>Agregar inmobiliario';
         modalInmo.show();
     }
 });
 
 /* ══════════════════════════════════════════════════════
-   RENDER — EQUIPOS CLÍNICOS
+   EQUIPOS — limpiar, guardar, editar, eliminar
 ══════════════════════════════════════════════════════ */
-const eqLabel  = { activo:'Activo', en_mantenimiento:'En mantenimiento', baja:'Baja' };
-const eqClase  = { activo:'pill-activo', en_mantenimiento:'pill-en_mantenimiento', baja:'pill-baja' };
-
-function renderEquipos() {
-    const cont = $id('contenedorEquipos');
-    cont.innerHTML = '';
-    if (!equipos.length) {
-        cont.innerHTML = `<div class="col-12"><div class="empty-state">
-            <i class="bi bi-clipboard-x"></i>
-            <p>No hay equipos clínicos registrados.</p>
-            <p class="small">Usa <strong>Agregar equipo</strong> para comenzar.</p>
-        </div></div>`;
-        return;
-    }
-    equipos.forEach(eq => {
-        const total   = parseInt(eq.cantidad_total)          || 0;
-        const srv     = parseInt(eq.cantidad_servicio)       || 0;
-        const mant    = parseInt(eq.cantidad_mantenimiento)  || 0;
-        const imgSrc  = eq.imagen_url
-            || '/optometria-inventario/public/assets/img/default-equipo.png';
-        const mantHtml = mant > 0
-            ? `<div class="alerta-mant"><i class="bi bi-tools"></i><span>${mant} en mantenimiento</span></div>` : '';
-
-        cont.insertAdjacentHTML('beforeend', `
-        <div class="col-xl-3 col-lg-4 col-md-6 col-sm-6">
-          <div class="eq-card">
-          <div class="eq-card">
-            <div class="inmo-card__stripe"></div>
-            <img src="${imgSrc}" class="eq-card__img" alt="${eq.nombre}"
-                 onerror="this.src='/optometria-inventario/public/assets/img/default-equipo.png'">
-            <div class="eq-card__body">
-              <div class="eq-card__head">
-                <h3 class="eq-card__nombre">${eq.nombre}</h3>
-                <span class="pill ${eqClase[eq.estado] ?? ''}">${eqLabel[eq.estado] ?? eq.estado}</span>
-              </div>
-              <code class="eq-card__codigo">${eq.codigo}</code>
-              <div class="eq-card__meta">
-                  <i class="bi bi-bookmark-fill" style="color:var(--verde)"></i> ${eq.marca}
-              </div>
-              ${eq.modelo ? `<div class="eq-card__meta"><i class="bi bi-tag"></i> ${eq.modelo}</div>` : ''}
-              <p class="eq-card__desc">${eq.descripcion || '<em>Sin descripción</em>'}</p>
-              <div class="eq-card__hr"></div>
-              <div class="cant-grid">
-                <div class="cant-cell c-total">
-                  <div class="cant-cell__n">${total}</div>
-                  <div class="cant-cell__l">Total</div>
-                </div>
-                <div class="cant-cell c-srv">
-                  <div class="cant-cell__n">${srv}</div>
-                  <div class="cant-cell__l">Servicio</div>
-                </div>
-                <div class="cant-cell c-mant">
-                  <div class="cant-cell__n">${mant}</div>
-                  <div class="cant-cell__l">Mant.</div>
-                </div>
-              </div>
-              ${mantHtml}
-              <div class="eq-card__actions">
-                <button class="btn btn-outline-secondary btn-eq-editar" data-id="${eq.id}">
-                    <i class="bi bi-pencil"></i> Editar
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>`);
+function limpiarFormEq() {
+    ['equipoId','equipoCodigo','equipoNombre','equipoModelo','equipoDesc'].forEach(id => {
+        document.getElementById(id).value = '';
     });
-
-    document.querySelectorAll('.btn-eq-editar').forEach(b =>
-        b.addEventListener('click', () => abrirEditarEq(parseInt(b.dataset.id))));
-    document.querySelectorAll('.btn-eq-eliminar').forEach(b =>
-        b.addEventListener('click', () => abrirEliminarEq(b.dataset.id, b.dataset.nombre, b.dataset.codigo)));
-}
-
-/* ══════════════════════════════════════════════════════
-   RENDER — INMOBILIARIO
-══════════════════════════════════════════════════════ */
-const inmoLabel = { activo:'Activo', en_espera:'En espera', en_reparacion:'En reparación', baja:'Baja' };
-const inmoClase = { activo:'pill-activo', en_espera:'pill-en_espera', en_reparacion:'pill-en_reparacion', baja:'pill-baja' };
-const catIcono  = { 'Laptops':'bi-laptop', 'Mobiliario':'bi-columns-gap', 'Equipos de oficina':'bi-printer' };
-
-function renderInmobiliario() {
-    const cont = $id('contenedorInmo');
-    cont.innerHTML = '';
-    if (!inmobiliario.length) {
-        cont.innerHTML = `<div class="empty-state">
-            <i class="bi bi-box-seam"></i>
-            <p>No hay items de inmobiliario registrados.</p>
-            <p class="small">Usa <strong>Agregar item</strong> para comenzar.</p>
-        </div>`;
-        return;
-    }
-
-    // Agrupar por categoría
-    const grupos = {};
-    inmobiliario.forEach(it => {
-        const c = it.categoria || 'Sin categoría';
-        (grupos[c] = grupos[c] || []).push(it);
-    });
-
-    Object.entries(grupos).forEach(([cat, items]) => {
-        const ic = catIcono[cat] || 'bi-archive';
-        cont.insertAdjacentHTML('beforeend', `
-        <div class="cat-sep">
-            <i class="bi ${ic} cat-sep__icon"></i>
-            <span class="cat-sep__label">${cat} (${items.length})</span>
-            <div class="cat-sep__line"></div>
-        </div>
-        <div class="row g-3 mb-2" id="grp-${cat.replace(/\s+/g,'-')}"></div>`);
-
-        const row = document.getElementById(`grp-${cat.replace(/\s+/g,'-')}`);
-        items.forEach(it => {
-            row.insertAdjacentHTML('beforeend', `
-            <div class="col-xl-3 col-lg-4 col-md-6 col-sm-6">
-              <div class="inmo-card">
-                <div class="inmo-card__stripe"></div>
-                ${it.imagen_url
-                    ? `<img src="${it.imagen_url}" class="eq-card__img" alt="${it.nombre}"
-                        onerror="this.src='/optometria-inventario/public/assets/img/default-equipo.png'">`
-                    : ''}
-                <div class="inmo-card__body">
-                  <div class="inmo-card__head">
-                    <h3 class="inmo-card__nombre">${it.nombre}</h3>
-                    <span class="pill ${inmoClase[it.estado] ?? ''}">${inmoLabel[it.estado] ?? it.estado}</span>
-                  </div>
-                  <span class="inmo-card__cat"><i class="bi ${ic} me-1"></i>${it.categoria || 'Sin categoría'}</span>
-                  <p class="inmo-card__desc">${it.descripcion || '<em>Sin descripción</em>'}</p>
-                  <div class="inmo-card__hr"></div>
-                  <div class="inmo-stat" style="color:var(--verde)">
-                      <i class="bi bi-stack"></i> Cantidad: <strong>${it.cantidad}</strong>
-                  </div>
-                  <div class="inmo-card__hr"></div>
-                  <code class="inmo-card__codigo">${it.codigo}</code>
-                  <div class="inmo-card__actions">
-                    <button class="btn btn-outline-secondary btn-inmo-editar" data-id="${it.id}">
-                        <i class="bi bi-pencil"></i> Editar
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>`);
-        });
-    });
-
-    document.querySelectorAll('.btn-inmo-editar').forEach(b =>
-        b.addEventListener('click', () => abrirEditarInmo(parseInt(b.dataset.id))));
-    document.querySelectorAll('.btn-inmo-eliminar').forEach(b =>
-        b.addEventListener('click', () => abrirEliminarInmo(b.dataset.id, b.dataset.nombre, b.dataset.codigo)));
-}
-
-/* ══════════════════════════════════════════════════════
-   SELECTS
-══════════════════════════════════════════════════════ */
-function poblarMarcas() {
-    const sel = $id('equipoMarca'), val = sel.value;
-    sel.innerHTML = '<option value="">— Sin marca —</option>';
-    marcas.forEach(m => sel.insertAdjacentHTML('beforeend',
-        `<option value="${m.id}">${m.nombre}</option>`));
-    sel.value = val;
-}
-function poblarCategorias() {
-    const sel = $id('inmoCategoria'), val = sel.value;
-    sel.innerHTML = '<option selected hidden value="">— Selecciona —</option>';
-    categorias.forEach(c => sel.insertAdjacentHTML('beforeend',
-        `<option value="${c.id}">${c.nombre}</option>`));
-    sel.value = val;
-}
-
-/* ══════════════════════════════════════════════════════
-   MODAL EQUIPOS — CRUD
-══════════════════════════════════════════════════════ */
-const modalEq      = new bootstrap.Modal($id('modalEquipo'));
-const modalElimEq  = new bootstrap.Modal($id('modalEliminar'));
-
-function limpiarEq() {
-    ['equipoId','equipoCodigo','equipoNombre','equipoModelo','equipoDesc'].forEach(id => $id(id).value = '');
-    $id('equipoMarca').value        = '';
-    $id('equipoCantTotal').value    = '1';
-    $id('equipoCantServicio').value = '1';
-    $id('equipoCantMant').value     = '0';
-    $id('equipoEstado').value       = 'activo';
-    hideAlert($id('alertaEquipo'));
-    $id('formMarcaRapida').classList.add('d-none');
-    $id('inputMarcaRapida').value = '';
+    document.getElementById('equipoMarca').value        = '';
+    document.getElementById('equipoCantTotal').value    = '1';
+    document.getElementById('equipoCantServicio').value = '1';
+    document.getElementById('equipoCantMant').value     = '0';
+    document.getElementById('equipoEstado').value       = 'activo';
+    document.getElementById('alertaEquipo').classList.add('d-none');
+    document.getElementById('formMarcaRapida').classList.add('d-none');
+    document.getElementById('inputMarcaRapida').value = '';
     limpiarFoto('equipoFotoPreview', 'equipoFotoLabel', 'equipoFoto');
 }
 
-$id('btnGuardarEquipo').addEventListener('click', async () => {
-    const id = $id('equipoId').value, alerta = $id('alertaEquipo');
-    hideAlert(alerta);
+document.getElementById('btnGuardarEquipo').addEventListener('click', async () => {
+    const id    = document.getElementById('equipoId').value;
+    const alerta = document.getElementById('alertaEquipo');
+    alerta.classList.add('d-none');
+
     const foto = await fotoBase64('equipoFoto');
     const payload = {
-        nombre:                 $id('equipoNombre').value.trim(),
-        descripcion:            $id('equipoDesc').value.trim(),
-        marca_id:               $id('equipoMarca').value || null,
-        modelo:                 $id('equipoModelo').value.trim(),
-        cantidad_total:         $id('equipoCantTotal').value,
-        cantidad_servicio:      $id('equipoCantServicio').value,
-        cantidad_mantenimiento: $id('equipoCantMant').value,
-        estado:                 $id('equipoEstado').value,
-        foto_base64:            foto   // null si no se eligió foto nueva
+        nombre:                 document.getElementById('equipoNombre').value.trim(),
+        descripcion:            document.getElementById('equipoDesc').value.trim(),
+        marca_id:               document.getElementById('equipoMarca').value || null,
+        modelo:                 document.getElementById('equipoModelo').value.trim(),
+        cantidad_total:         document.getElementById('equipoCantTotal').value,
+        cantidad_servicio:      document.getElementById('equipoCantServicio').value,
+        cantidad_mantenimiento: document.getElementById('equipoCantMant').value,
+        estado:                 document.getElementById('equipoEstado').value,
+        foto_base64:            foto,
     };
+
     if (!payload.nombre) { showAlert(alerta, 'El nombre es obligatorio.'); return; }
-    showSpinner();
+
+    const btn = document.getElementById('btnGuardarEquipo');
+    btn.disabled = true; btn.textContent = 'Guardando…';
+
     try {
         if (id) {
-            await api('editar_equipo', { id, ...payload }, 'POST');
-            modalEq.hide();
+            await apiCall('editar_equipo', { id, ...payload }, 'POST');
+            showAlert(alerta, '<i class="bi bi-check-circle me-1"></i>Equipo actualizado.', 'success');
         } else {
-            const res = await api('agregar_equipo', payload, 'POST');
+            const res = await apiCall('agregar_equipo', payload, 'POST');
             showAlert(alerta, `<i class="bi bi-check-circle me-1"></i>Código asignado: <strong>${res.codigo}</strong>`, 'success');
         }
-        await cargarTodo();
-    } catch(e) { showAlert(alerta, e.message); }
-    finally { hideSpinner(); }
+        setTimeout(() => { modalEq.hide(); location.reload(); }, 1000);
+    } catch(e) {
+        showAlert(alerta, e.message);
+    } finally {
+        btn.disabled = false; btn.textContent = 'Guardar';
+    }
 });
 
+// Editar equipo — se llama desde el botón de la fila expandible
 function abrirEditarEq(id) {
-    const eq = equipos.find(e => e.id === id); if (!eq) return;
-    limpiarEq();
-    $id('equipoId').value           = eq.id;
-    $id('equipoCodigo').value       = eq.codigo;
-    $id('equipoNombre').value       = eq.nombre;
-    $id('equipoModelo').value       = eq.modelo || '';
-    $id('equipoDesc').value         = eq.descripcion || '';
-    $id('equipoCantTotal').value    = eq.cantidad_total;
-    $id('equipoCantServicio').value = eq.cantidad_servicio;
-    $id('equipoCantMant').value     = eq.cantidad_mantenimiento;
-    $id('equipoEstado').value       = eq.estado;
-    poblarMarcas(); $id('equipoMarca').value = eq.marca_id || '';
-    // Mostrar foto actual si existe
-    if (eq.imagen_url) {
-        const prev = $id('equipoFotoPreview');
-        prev.src = eq.imagen_url;
-        prev.classList.add('visible');
-        $id('equipoFotoLabel').style.display = 'none';
-    }
-    $id('tituloModalEquipo').innerHTML = `<i class="bi bi-pencil me-2"></i>Editar — ${eq.nombre}`;
-    modalEq.show();
+    apiCall('listar_equipos').then(lista => {
+        const eq = lista.find(e => e.id == id);
+        if (!eq) return;
+        limpiarFormEq();
+        document.getElementById('equipoId').value           = eq.id;
+        document.getElementById('equipoCodigo').value       = eq.codigo;
+        document.getElementById('equipoNombre').value       = eq.nombre;
+        document.getElementById('equipoModelo').value       = eq.modelo || '';
+        document.getElementById('equipoDesc').value         = eq.descripcion || '';
+        document.getElementById('equipoCantTotal').value    = eq.cantidad_total;
+        document.getElementById('equipoCantServicio').value = eq.cantidad_servicio;
+        document.getElementById('equipoCantMant').value     = eq.cantidad_mantenimiento;
+        document.getElementById('equipoEstado').value       = eq.estado;
+        poblarMarcas();
+        document.getElementById('equipoMarca').value = eq.marca_id || '';
+        if (eq.imagen_url) {
+            const prev = document.getElementById('equipoFotoPreview');
+            prev.src          = eq.imagen_url;
+            prev.style.display = 'block';
+            document.getElementById('equipoFotoLabel').style.display = 'none';
+        }
+        document.getElementById('tituloModalEquipo').innerHTML =
+            `<i class="bi bi-pencil me-2"></i>Editar — ${eq.nombre}`;
+        modalEq.show();
+    }).catch(e => alert('Error: ' + e.message));
 }
 
-function abrirEliminarEq(id, nombre, codigo) {
-    eliminarId = id;
-    $id('nombreEliminar').textContent = nombre + ' ';
-    $id('codigoEliminar').textContent = codigo;
-    modalElimEq.show();
-}
-$id('btnConfirmarEliminar').addEventListener('click', async () => {
-    showSpinner();
+// Eliminar equipo
+document.getElementById('btnConfirmarEliminarEq').addEventListener('click', async () => {
     try {
-        await api('eliminar_equipo', { id: eliminarId }, 'POST');
-        modalElimEq.hide(); await cargarTodo();
-    } catch(e) { showAlert(alertaGlobal, e.message); }
-    finally { hideSpinner(); }
+        await apiCall('eliminar_equipo', { id: _elimEqId }, 'POST');
+        modalElimEq.hide();
+        location.reload();
+    } catch(e) { alert('Error: ' + e.message); }
 });
 
 /* Marca rápida */
-$id('btnNuevaMarca').addEventListener('click', () => $id('formMarcaRapida').classList.toggle('d-none'));
-$id('btnCancelarMarcaRapida').addEventListener('click', () => {
-    $id('formMarcaRapida').classList.add('d-none'); $id('inputMarcaRapida').value = '';
+document.getElementById('btnNuevaMarca').addEventListener('click', () =>
+    document.getElementById('formMarcaRapida').classList.toggle('d-none'));
+document.getElementById('btnCancelarMarcaRapida').addEventListener('click', () => {
+    document.getElementById('formMarcaRapida').classList.add('d-none');
+    document.getElementById('inputMarcaRapida').value = '';
 });
-$id('btnGuardarMarcaRapida').addEventListener('click', async () => {
-    const nombre = $id('inputMarcaRapida').value.trim(), alerta = $id('alertaEquipo');
+document.getElementById('btnGuardarMarcaRapida').addEventListener('click', async () => {
+    const nombre = document.getElementById('inputMarcaRapida').value.trim();
+    const alerta = document.getElementById('alertaEquipo');
     if (!nombre) { showAlert(alerta, 'Escribe el nombre de la marca.'); return; }
-    showSpinner();
     try {
-        const res = await api('agregar_marca', { nombre }, 'POST');
-        marcas.push({ id: res.id, nombre: res.nombre });
-        marcas.sort((a,b) => a.nombre.localeCompare(b.nombre));
-        poblarMarcas(); $id('equipoMarca').value = res.id;
-        $id('formMarcaRapida').classList.add('d-none'); $id('inputMarcaRapida').value = '';
-        showAlert(alerta, `<i class="bi bi-check-circle me-1"></i>Marca <strong>${res.nombre}</strong> agregada.`, 'success');
+        const res = await apiCall('agregar_marca', { nombre }, 'POST');
+        _marcas.push({ id: res.id, nombre: res.nombre });
+        _marcas.sort((a,b) => a.nombre.localeCompare(b.nombre));
+        poblarMarcas();
+        document.getElementById('equipoMarca').value = res.id;
+        document.getElementById('formMarcaRapida').classList.add('d-none');
+        document.getElementById('inputMarcaRapida').value = '';
+        showAlert(alerta, `Marca <strong>${res.nombre}</strong> agregada.`, 'success');
     } catch(e) { showAlert(alerta, e.message); }
-    finally { hideSpinner(); }
 });
 
 /* ══════════════════════════════════════════════════════
-   MODAL INMOBILIARIO — CRUD
+   INMOBILIARIO — limpiar, guardar, editar, eliminar
 ══════════════════════════════════════════════════════ */
-const modalInmo     = new bootstrap.Modal($id('modalInmo'));
-const modalElimInmo = new bootstrap.Modal($id('modalEliminarInmo'));
-
-function limpiarInmo() {
-    ['inmoId','inmoCodigo','inmoNombre','inmoDesc'].forEach(id => $id(id).value = '');
-    $id('inmoCategoria').value = '';
-    $id('inmoCantidad').value  = '1';
-    $id('inmoEstado').value    = 'activo';
-    hideAlert($id('alertaInmo'));
-    $id('formCatRapida').classList.add('d-none'); $id('inputCatRapida').value = '';
+function limpiarFormInmo() {
+    ['inmoId','inmoCodigo','inmoNombre','inmoDesc'].forEach(id => {
+        document.getElementById(id).value = '';
+    });
+    document.getElementById('inmoCategoria').value = '';
+    document.getElementById('inmoCantidad').value  = '1';
+    document.getElementById('inmoEstado').value    = 'activo';
+    document.getElementById('alertaInmo').classList.add('d-none');
+    document.getElementById('formCatRapida').classList.add('d-none');
+    document.getElementById('inputCatRapida').value = '';
     limpiarFoto('inmoFotoPreview', 'inmoFotoLabel', 'inmoFoto');
 }
 
-$id('btnGuardarInmo').addEventListener('click', async () => {
-    const id = $id('inmoId').value, alerta = $id('alertaInmo');
-    hideAlert(alerta);
+document.getElementById('btnGuardarInmo').addEventListener('click', async () => {
+    const id     = document.getElementById('inmoId').value;
+    const alerta = document.getElementById('alertaInmo');
+    alerta.classList.add('d-none');
+
     const foto = await fotoBase64('inmoFoto');
     const payload = {
-        nombre:       $id('inmoNombre').value.trim(),
-        descripcion:  $id('inmoDesc').value.trim(),
-        categoria_id: $id('inmoCategoria').value || null,
-        cantidad:     $id('inmoCantidad').value,
-        estado:       $id('inmoEstado').value,
-        foto_base64:  foto   // null si no se eligió foto nueva
+        nombre:       document.getElementById('inmoNombre').value.trim(),
+        descripcion:  document.getElementById('inmoDesc').value.trim(),
+        categoria_id: document.getElementById('inmoCategoria').value || null,
+        cantidad:     document.getElementById('inmoCantidad').value,
+        estado:       document.getElementById('inmoEstado').value,
+        foto_base64:  foto,
     };
+
     if (!payload.nombre)       { showAlert(alerta, 'El nombre es obligatorio.'); return; }
     if (!payload.categoria_id) { showAlert(alerta, 'Selecciona una categoría.'); return; }
-    showSpinner();
+
+    const btn = document.getElementById('btnGuardarInmo');
+    btn.disabled = true; btn.textContent = 'Guardando…';
+
     try {
         if (id) {
-            await api('editar_inmobiliario', { id, ...payload }, 'POST');
-            modalInmo.hide();
+            await apiCall('editar_inmobiliario', { id, ...payload }, 'POST');
+            showAlert(alerta, '<i class="bi bi-check-circle me-1"></i>Item actualizado.', 'success');
         } else {
-            const res = await api('agregar_inmobiliario', payload, 'POST');
+            const res = await apiCall('agregar_inmobiliario', payload, 'POST');
             showAlert(alerta, `<i class="bi bi-check-circle me-1"></i>Código asignado: <strong>${res.codigo}</strong>`, 'success');
         }
-        await cargarTodo();
-    } catch(e) { showAlert(alerta, e.message); }
-    finally { hideSpinner(); }
+        setTimeout(() => { modalInmo.hide(); location.reload(); }, 1000);
+    } catch(e) {
+        showAlert(alerta, e.message);
+    } finally {
+        btn.disabled = false; btn.textContent = 'Guardar';
+    }
 });
 
+// Editar inmobiliario
 function abrirEditarInmo(id) {
-    const it = inmobiliario.find(i => i.id === id); if (!it) return;
-    limpiarInmo();
-    $id('inmoId').value        = it.id;
-    $id('inmoCodigo').value    = it.codigo;
-    $id('inmoNombre').value    = it.nombre;
-    $id('inmoDesc').value      = it.descripcion || '';
-    $id('inmoCantidad').value  = it.cantidad;
-    $id('inmoEstado').value    = it.estado;
-    poblarCategorias(); $id('inmoCategoria').value = it.categoria_id || '';
-    // Mostrar foto actual si existe
-    if (it.imagen_url) {
-        const prev = $id('inmoFotoPreview');
-        prev.src = it.imagen_url;
-        prev.classList.add('visible');
-        $id('inmoFotoLabel').style.display = 'none';
-    }
-    $id('tituloModalInmo').innerHTML = `<i class="bi bi-pencil me-2"></i>Editar — ${it.nombre}`;
-    modalInmo.show();
+    apiCall('listar_inmobiliario').then(lista => {
+        const it = lista.find(i => i.id == id);
+        if (!it) return;
+        limpiarFormInmo();
+        document.getElementById('inmoId').value       = it.id;
+        document.getElementById('inmoCodigo').value   = it.codigo;
+        document.getElementById('inmoNombre').value   = it.nombre;
+        document.getElementById('inmoDesc').value     = it.descripcion || '';
+        document.getElementById('inmoCantidad').value = it.cantidad;
+        document.getElementById('inmoEstado').value   = it.estado;
+        poblarCategorias();
+        document.getElementById('inmoCategoria').value = it.categoria_id || '';
+        if (it.imagen_url) {
+            const prev = document.getElementById('inmoFotoPreview');
+            prev.src          = it.imagen_url;
+            prev.style.display = 'block';
+            document.getElementById('inmoFotoLabel').style.display = 'none';
+        }
+        document.getElementById('tituloModalInmo').innerHTML =
+            `<i class="bi bi-pencil me-2"></i>Editar — ${it.nombre}`;
+        modalInmo.show();
+    }).catch(e => alert('Error: ' + e.message));
 }
 
-function abrirEliminarInmo(id, nombre, codigo) {
-    eliminarInmoId = id;
-    $id('nombreEliminarInmo').textContent = nombre + ' ';
-    $id('codigoEliminarInmo').textContent = codigo;
-    modalElimInmo.show();
-}
-$id('btnConfirmarEliminarInmo').addEventListener('click', async () => {
-    showSpinner();
+// Eliminar inmobiliario
+document.getElementById('btnConfirmarEliminarInmo').addEventListener('click', async () => {
     try {
-        await api('eliminar_inmobiliario', { id: eliminarInmoId }, 'POST');
-        modalElimInmo.hide(); await cargarTodo();
-    } catch(e) { showAlert(alertaGlobal, e.message); }
-    finally { hideSpinner(); }
+        await apiCall('eliminar_inmobiliario', { id: _elimInmoId }, 'POST');
+        modalElimInmo.hide();
+        location.reload();
+    } catch(e) { alert('Error: ' + e.message); }
 });
 
 /* Categoría rápida */
-$id('btnNuevaCategoria').addEventListener('click', () => $id('formCatRapida').classList.toggle('d-none'));
-$id('btnCancelarCatRapida').addEventListener('click', () => {
-    $id('formCatRapida').classList.add('d-none'); $id('inputCatRapida').value = '';
+document.getElementById('btnNuevaCategoria').addEventListener('click', () =>
+    document.getElementById('formCatRapida').classList.toggle('d-none'));
+document.getElementById('btnCancelarCatRapida').addEventListener('click', () => {
+    document.getElementById('formCatRapida').classList.add('d-none');
+    document.getElementById('inputCatRapida').value = '';
 });
-$id('btnGuardarCatRapida').addEventListener('click', async () => {
-    const nombre = $id('inputCatRapida').value.trim(), alerta = $id('alertaInmo');
+document.getElementById('btnGuardarCatRapida').addEventListener('click', async () => {
+    const nombre = document.getElementById('inputCatRapida').value.trim();
+    const alerta = document.getElementById('alertaInmo');
     if (!nombre) { showAlert(alerta, 'Escribe el nombre de la categoría.'); return; }
-    showSpinner();
     try {
-        const res = await api('agregar_categoria', { nombre }, 'POST');
-        categorias.push({ id: res.id, nombre: res.nombre });
-        categorias.sort((a,b) => a.nombre.localeCompare(b.nombre));
-        poblarCategorias(); $id('inmoCategoria').value = res.id;
-        $id('formCatRapida').classList.add('d-none'); $id('inputCatRapida').value = '';
-        showAlert(alerta, `<i class="bi bi-check-circle me-1"></i>Categoría <strong>${res.nombre}</strong> agregada.`, 'success');
+        const res = await apiCall('agregar_categoria', { nombre }, 'POST');
+        _categorias.push({ id: res.id, nombre: res.nombre });
+        _categorias.sort((a,b) => a.nombre.localeCompare(b.nombre));
+        poblarCategorias();
+        document.getElementById('inmoCategoria').value = res.id;
+        document.getElementById('formCatRapida').classList.add('d-none');
+        document.getElementById('inputCatRapida').value = '';
+        showAlert(alerta, `Categoría <strong>${res.nombre}</strong> agregada.`, 'success');
     } catch(e) { showAlert(alerta, e.message); }
-    finally { hideSpinner(); }
 });
 
 /* ══════════════════════════════════════════════════════
-   MENÚ HAMBURGUESA
+   Conectar botones editar/eliminar de las filas
+   con los modales (se llaman desde onclick en PHP)
 ══════════════════════════════════════════════════════ */
-const toggle = $id('menuToggle'), menu = $id('mobileMenu');
-toggle.addEventListener('click', e => { e.stopPropagation(); menu.classList.toggle('show'); });
-document.addEventListener('click', e => {
-    if (!toggle.contains(e.target) && !menu.contains(e.target)) menu.classList.remove('show');
-});
+function abrirEliminarEq(id, nombre, codigo) {
+    _elimEqId = id;
+    document.getElementById('nombreEliminarEq').textContent = nombre + ' ';
+    document.getElementById('codigoEliminarEq').textContent = codigo;
+    modalElimEq.show();
+}
 
-/* INIT */
-cargarTodo();
+function abrirEliminarInmo(id, nombre, codigo) {
+    _elimInmoId = id;
+    document.getElementById('nombreEliminarInmo').textContent = nombre + ' ';
+    document.getElementById('codigoEliminarInmo').textContent = codigo;
+    modalElimInmo.show();
+}
+
+/* INIT — cargar marcas y categorías al cargar la página */
+cargarMarcasYCategorias();
 </script>
 </body>
 </html>

@@ -22,52 +22,68 @@ $por_pagina = 20;
 $pagina     = max(1, intval($_GET['pagina'] ?? 1));
 $offset     = ($pagina - 1) * $por_pagina;
 
-// ── Construir query con filtros ──────────────────────────────
-$where  = 'WHERE 1=1';
-$params = [];
+// ── Solo cargar datos si hay filtro activo ───────────────────
+// El cliente pidió que la tabla aparezca vacía por defecto.
+// Los datos solo se cargan cuando el usuario busca o filtra.
+$hay_filtro = !empty($_GET['buscar']) || !empty($_GET['estado']);
 
-if (!empty($_GET['buscar'])) {
-    $b = '%' . $_GET['buscar'] . '%';
-    $where .= ' AND (a.codigo LIKE :b1 OR a.descripcion LIKE :b2
-                     OR a.modelo LIKE :b3 OR m.nombre LIKE :b4)';
-    $params['b1'] = $b;
-    $params['b2'] = $b;
-    $params['b3'] = $b;
-    $params['b4'] = $b;   // ahora busca en nombre_marca correctamente
+$armazones       = [];
+$total_registros = 0;
+$total_paginas   = 1;
+
+if ($hay_filtro) {
+    $where  = 'WHERE 1=1';
+    $params = [];
+
+    if (!empty($_GET['buscar'])) {
+        $b = '%' . $_GET['buscar'] . '%';
+        $where .= ' AND (
+            a.codigo      LIKE :b1 OR
+            a.descripcion LIKE :b2 OR
+            a.area        LIKE :b3 OR
+            m.nombre      LIKE :b4 OR
+            a.material    LIKE :b5 OR
+            a.modelo      LIKE :b6 OR
+            p.nombre      LIKE :b7 OR
+            CAST(a.costo AS CHAR) LIKE :b8
+        )';
+        $params['b1'] = $b; $params['b2'] = $b;
+        $params['b3'] = $b; $params['b4'] = $b;
+        $params['b5'] = $b; $params['b6'] = $b;
+        $params['b7'] = $b; $params['b8'] = $b;
+    }
+
+    if (!empty($_GET['estado'])) {
+        $where .= ' AND a.estado = :estado';
+        $params['estado'] = $_GET['estado'];
+    }
+
+    $sqlCount = "SELECT COUNT(*) FROM armazones a
+                 LEFT JOIN marcas_armazon m ON m.id = a.marca_id
+                 LEFT JOIN proveedores p    ON p.id = a.proveedor_id
+                 $where";
+    $stmtCount = $pdo->prepare($sqlCount);
+    $stmtCount->execute($params);
+    $total_registros = (int)$stmtCount->fetchColumn();
+    $total_paginas   = max(1, ceil($total_registros / $por_pagina));
+
+    $sql = "SELECT a.*, m.nombre AS nombre_marca, p.nombre AS nombre_proveedor
+            FROM armazones a
+            LEFT JOIN marcas_armazon m ON m.id = a.marca_id
+            LEFT JOIN proveedores p    ON p.id = a.proveedor_id
+            $where
+            ORDER BY a.created_at DESC
+            LIMIT :limite OFFSET :offset";
+
+    $stmt = $pdo->prepare($sql);
+    foreach ($params as $k => $v) {
+        $stmt->bindValue($k, $v);
+    }
+    $stmt->bindValue('limite', $por_pagina, PDO::PARAM_INT);
+    $stmt->bindValue('offset', $offset,     PDO::PARAM_INT);
+    $stmt->execute();
+    $armazones = $stmt->fetchAll();
 }
-
-if (!empty($_GET['estado'])) {
-    $where .= ' AND a.estado = :estado';
-    $params['estado'] = $_GET['estado'];
-}
-
-// Total para paginación
-$sqlCount = "SELECT COUNT(*) FROM armazones a
-             LEFT JOIN marcas_armazon m ON m.id = a.marca_id
-             LEFT JOIN proveedores p    ON p.id = a.proveedor_id
-             $where";
-$stmtCount = $pdo->prepare($sqlCount);
-$stmtCount->execute($params);
-$total_registros = (int)$stmtCount->fetchColumn();
-$total_paginas   = max(1, ceil($total_registros / $por_pagina));
-
-// Datos paginados
-$sql = "SELECT a.*, m.nombre AS nombre_marca, p.nombre AS nombre_proveedor
-        FROM armazones a
-        LEFT JOIN marcas_armazon m ON m.id = a.marca_id
-        LEFT JOIN proveedores p    ON p.id = a.proveedor_id
-        $where
-        ORDER BY a.created_at DESC
-        LIMIT :limite OFFSET :offset";
-
-$stmt = $pdo->prepare($sql);
-foreach ($params as $k => $v) {
-    $stmt->bindValue($k, $v);
-}
-$stmt->bindValue('limite', $por_pagina, PDO::PARAM_INT);
-$stmt->bindValue('offset', $offset,     PDO::PARAM_INT);
-$stmt->execute();
-$armazones = $stmt->fetchAll();
 
 // ── Mensajes de operación anterior ──────────────────────────
 $msg_ok    = !empty($_GET['ok'])    ? 'Operación realizada correctamente.' : '';
@@ -144,7 +160,7 @@ function urlPagina($pagina) {
                         <i class="bi bi-search"></i>
                     </span>
                     <input type="text" name="buscar" class="form-control border-start-0"
-                           placeholder="Buscar por código, marca, modelo o descripción…"
+                           placeholder="Buscar por código, descripción, área, marca, material, modelo, proveedor o costo…"
                            value="<?= htmlspecialchars($_GET['buscar'] ?? '') ?>">
                     <button class="btn btn-success" type="submit">Buscar</button>
                     <?php if (!empty($_GET['buscar']) || !empty($_GET['estado'])): ?>
@@ -210,8 +226,14 @@ function urlPagina($pagina) {
                     <?php if (empty($armazones)): ?>
                         <tr>
                             <td colspan="11" class="text-center py-5 text-muted">
-                                <i class="bi bi-box fs-1"></i>
-                                <p class="mt-2 fw-semibold">No hay armazones registrados</p>
+                                <?php if ($hay_filtro): ?>
+                                    <i class="bi bi-search fs-1"></i>
+                                    <p class="mt-2 fw-semibold">No se encontraron armazones con ese criterio</p>
+                                <?php else: ?>
+                                    <i class="bi bi-search fs-1"></i>
+                                    <p class="mt-2 fw-semibold">Usa el buscador o los filtros para ver armazones</p>
+                                    <small>Puedes buscar por código, descripción, área, marca, material, modelo, proveedor o costo</small>
+                                <?php endif; ?> 
                             </td>
                         </tr>
                     <?php else: ?>
@@ -266,7 +288,11 @@ function urlPagina($pagina) {
         <!-- PAGINACIÓN -->
         <div class="card-footer bg-white border-0 d-flex justify-content-between align-items-center">
             <small class="text-muted">
-                Mostrando <?= count($armazones) ?> de <?= $total_registros ?> registros
+                <?php if ($hay_filtro): ?>
+                    Mostrando <?= count($armazones) ?> de <?= $total_registros ?> registros
+                <?php else: ?>
+                    Ingresa un criterio de búsqueda para ver resultados
+                <?php endif; ?>
             </small>
             <?php if ($total_paginas > 1): ?>
             <nav>

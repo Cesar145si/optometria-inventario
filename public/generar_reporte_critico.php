@@ -1,175 +1,146 @@
 <?php
-// 1. IMPORTACIÓN DE LIBRERÍAS (Rutas corregidas para carpeta public)
-// __DIR__ es la carpeta 'public', por eso usamos '/../' para subir un nivel
+// ============================================================
+// public/generar_reporte_critico.php
+// Reporte de armazones con stock crítico (menos de 2 unidades).
+//
+// CORRECCIÓN: parámetros unificados a named params (:b1, :estado)
+// para evitar el error de PDO al mezclar ? con :named.
+// ============================================================
+
 require_once __DIR__ . '/../libs/fpdf/fpdf.php';
 require_once __DIR__ . '/../config/database.php';
 
-// 2. CONFIGURACIÓN DE LA CLASE PDF
-class PDF extends FPDF {
-
-    function Row($data) {
-        $widths = [25, 60, 35, 35, 35];
+class PDFCritico extends FPDF
+{
+    function Row($data, $widths) {
         $nb = 0;
-
-        // Calculate number of lines needed
-        for($i=0;$i<count($data);$i++){
+        for ($i = 0; $i < count($data); $i++) {
             $nb = max($nb, $this->NbLines($widths[$i], $data[$i]));
         }
-
         $h = 6 * $nb;
-
-        // Page break check
         $this->CheckPageBreak($h);
-
-        for($i=0;$i<count($data);$i++){
+        for ($i = 0; $i < count($data); $i++) {
             $w = $widths[$i];
-            $x = $this->GetX();
-            $y = $this->GetY();
-
+            $x = $this->GetX(); $y = $this->GetY();
             $this->Rect($x, $y, $w, $h);
-
             $this->MultiCell($w, 6, $data[$i], 0);
-
-            $this->SetXY($x+$w, $y);
+            $this->SetXY($x + $w, $y);
         }
-
         $this->Ln($h);
     }
 
-    function CheckPageBreak($h){
-        if($this->GetY()+$h > $this->PageBreakTrigger){
+    function CheckPageBreak($h) {
+        if ($this->GetY() + $h > $this->PageBreakTrigger) {
             $this->AddPage($this->CurOrientation);
         }
     }
 
-    function NbLines($w, $txt){
+    function NbLines($w, $txt) {
         $cw = &$this->CurrentFont['cw'];
-        if($w==0)
-            $w = $this->w-$this->rMargin-$this->x;
-        $wmax = ($w-2*$this->cMargin)*1000/$this->FontSize;
-        $s = str_replace("\r",'',$txt);
+        if ($w == 0) $w = $this->w - $this->rMargin - $this->x;
+        $wmax = ($w - 2 * $this->cMargin) * 1000 / $this->FontSize;
+        $s = str_replace("\r", '', $txt);
         $nb = strlen($s);
-        if($nb>0 && $s[$nb-1]=="\n")
-            $nb--;
-        $sep = -1;
-        $i = 0;
-        $j = 0;
-        $l = 0;
-        $nl = 1;
-
-        while($i<$nb){
+        if ($nb > 0 && $s[$nb - 1] == "\n") $nb--;
+        $sep = -1; $i = 0; $j = 0; $l = 0; $nl = 1;
+        while ($i < $nb) {
             $c = $s[$i];
-            if($c=="\n"){
-                $i++;
-                $sep = -1;
-                $j = $i;
-                $l = 0;
-                $nl++;
-                continue;
-            }
-            if($c==' ')
-                $sep = $i;
+            if ($c == "\n") { $i++; $sep = -1; $j = $i; $l = 0; $nl++; continue; }
+            if ($c == ' ') $sep = $i;
             $l += $cw[$c];
-            if($l>$wmax){
-                if($sep==-1){
-                    if($i==$j)
-                        $i++;
-                }
-                else
-                    $i = $sep+1;
-
-                $sep = -1;
-                $j = $i;
-                $l = 0;
-                $nl++;
-            }
-            else
-                $i++;
+            if ($l > $wmax) {
+                if ($sep == -1) { if ($i == $j) $i++; } else $i = $sep + 1;
+                $sep = -1; $j = $i; $l = 0; $nl++;
+            } else $i++;
         }
         return $nl;
     }
 
-    // Cabecera del reporte
     function Header() {
-        // Logo - Ajusta la ruta si es necesario
-        if(file_exists('assets/img/Logo.png')){
-            $this->Image('assets/img/Logo.png', 10, 8, 22);
+        if (file_exists(__DIR__ . '/assets/img/Logo.png')) {
+            $this->Image(__DIR__ . '/assets/img/Logo.png', 10, 8, 22);
         }
-        
         $this->SetFont('Arial', 'B', 14);
         $this->Cell(0, 10, utf8_decode('CLÍNICA DE OPTOMETRÍA - OPTISTOCK'), 0, 1, 'C');
         $this->SetFont('Arial', 'I', 10);
-        $this->Cell(0, 5, utf8_decode('Reporte de Inventario de Armazones'), 0, 1, 'C');
-        $this->Ln(15);
-
-        // Encabezados de la tabla (Colores verdes como tu botón)
-        $this->SetFillColor(25, 135, 84); 
+        $this->Cell(0, 5, utf8_decode('Reporte de Inventario Crítico (Stock < 2)'), 0, 1, 'C');
+        $this->Ln(5);
+        $this->SetFillColor(25, 135, 84);
         $this->SetTextColor(255);
         $this->SetFont('Arial', 'B', 10);
-        
-        // Celdas del encabezado: Ancho, Alto, Texto, Borde, Siguiente, Alineación, Relleno
-        $this->Cell(25, 8, 'CODIGO', 1, 0, 'C', true);
-        $this->Cell(60, 8, 'DESCRIPCION', 1, 0, 'C', true);
-        $this->Cell(35, 8, 'MARCA', 1, 0, 'C', true);
-        $this->Cell(35, 8, 'MODELO', 1, 0, 'C', true);
-        $this->Cell(35, 8, 'STOCK', 1, 1, 'C', true);
-
-        $this->SetTextColor(0); // Volver a texto negro
+        $this->Cell(25, 8, utf8_decode('CÓDIGO'),      1, 0, 'C', true);
+        $this->Cell(60, 8, utf8_decode('DESCRIPCIÓN'), 1, 0, 'C', true);
+        $this->Cell(35, 8, 'MARCA',                    1, 0, 'C', true);
+        $this->Cell(35, 8, 'MODELO',                   1, 0, 'C', true);
+        $this->Cell(35, 8, 'STOCK',                    1, 1, 'C', true);
+        $this->SetTextColor(0);
     }
 
-    // Pie de página
     function Footer() {
         $this->SetY(-15);
         $this->SetFont('Arial', 'I', 8);
-        $this->Cell(0, 10, utf8_decode('Página ').$this->PageNo().'/{nb}', 0, 0, 'C');
+        $this->Cell(0, 10,
+            utf8_decode('Generado el ' . date('d/m/Y H:i') . '   —   Página ') . $this->PageNo() . '/{nb}',
+            0, 0, 'C');
     }
 }
 
-// 3. LÓGICA DE DATOS Y FILTROS
-$query = "
-    SELECT a.*, m.nombre AS nombre_marca, p.nombre AS nombre_proveedor
+// ── Query con named params ────────────────────────────────────
+$where  = 'WHERE a.cantidad_stock < 2';
+$params = [];
+
+if (!empty($_GET['buscar'])) {
+    $b = '%' . $_GET['buscar'] . '%';
+    $where .= ' AND (a.codigo LIKE :b1 OR a.modelo LIKE :b2 OR a.descripcion LIKE :b3)';
+    $params['b1'] = $b; $params['b2'] = $b; $params['b3'] = $b;
+}
+
+if (!empty($_GET['estado'])) {
+    $estados_validos = ['disponible', 'baja', 'en_garantia', 'dañado'];
+    if (in_array($_GET['estado'], $estados_validos)) {
+        $where .= ' AND a.estado = :estado';
+        $params['estado'] = $_GET['estado'];
+    }
+}
+
+$sql = "
+    SELECT a.codigo, a.descripcion, a.modelo, a.cantidad_stock, a.estado,
+           m.nombre AS nombre_marca
     FROM armazones a
     LEFT JOIN marcas_armazon m ON m.id = a.marca_id
     LEFT JOIN proveedores p    ON p.id = a.proveedor_id
-    WHERE 1=1 AND cantidad_stock < 2
+    $where
+    ORDER BY a.cantidad_stock ASC, a.codigo ASC
 ";
-$params = [];
 
-// Filtro de búsqueda (código o modelo)
-if (!empty($_GET['buscar'])) {
-    $busqueda = "%" . $_GET['buscar'] . "%";
-    $query .= " AND (codigo LIKE ? OR modelo LIKE ? OR descripcion LIKE ?)";
-    $params = [$busqueda, $busqueda, $busqueda];
-}
-
-// Filtro de estado
-if (!empty($_GET['estado'])) {
-    $query .= " AND LOWER(estado) = ?";
-    $params[] = strtolower($_GET['estado']);
-}
-
-$stmt = $pdo->prepare($query);
+$stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $armazones = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// 4. GENERACIÓN DEL PDF
-$pdf = new PDF('P', 'mm', 'A4'); // P = Retrato, mm = milímetros, A4 = Tamaño papel
+// ── Generar PDF ───────────────────────────────────────────────
+$pdf = new PDFCritico('P', 'mm', 'A4');
 $pdf->AliasNbPages();
 $pdf->AddPage();
 $pdf->SetFont('Arial', '', 9);
 
+$widths = [25, 60, 35, 35, 35];
+
 if (empty($armazones)) {
-    $pdf->Cell(0, 10, utf8_decode('No se encontraron resultados para los filtros aplicados.'), 0, 1, 'C');
+    $pdf->SetFont('Arial', 'I', 10);
+    $pdf->Cell(0, 10, utf8_decode('No hay armazones con stock crítico.'), 0, 1, 'C');
 } else {
     foreach ($armazones as $a) {
         $pdf->Row([
             utf8_decode($a['codigo']),
-            utf8_decode($a['descripcion']),
+            utf8_decode($a['descripcion'] ?? ''),
             utf8_decode($a['nombre_marca'] ?? 'N/A'),
-            utf8_decode($a['modelo']),
-            utf8_decode($a['cantidad_stock'])
-        ]);
+            utf8_decode($a['modelo'] ?? ''),
+            (string)($a['cantidad_stock'] ?? 0),
+        ], $widths);
     }
+    $pdf->Ln(2);
+    $pdf->SetFont('Arial', 'B', 9);
+    $pdf->Cell(0, 6, utf8_decode('Total: ' . count($armazones) . ' armazones con stock crítico'), 0, 1, 'R');
 }
 
-$pdf->Output('I', 'Reporte_Inventario_Critico.pdf'); // 'I' envía el PDF al navegador
+$pdf->Output('I', 'Reporte_Inventario_Critico_' . date('Ymd') . '.pdf');

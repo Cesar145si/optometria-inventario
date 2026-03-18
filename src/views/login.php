@@ -58,6 +58,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="col-md-6 d-none d-md-flex flex-column justify-content-center align-items-center text-center left-panel">
             <h1 class="fw-bold display-5">OptiStock</h1>
             <p class="fs-5">Sistema de Gestión de Inventario</p>
+            <hr style="border-color:rgba(255,255,255,.3); width:60%; margin:1.5rem auto;">
+            <p class="mb-1" style="font-size:.85rem; opacity:.85; font-weight:600; letter-spacing:.5px;">
+                DESARROLLADO POR
+            </p>
+            <ul style="list-style:none; padding:0; margin:0; font-size:.82rem; opacity:.8; line-height:2;">
+                <li>Diego Isaac Puentes Villa</li>
+                <li>César Eduardo Martínez Ramos</li>
+                <li>Andre Domínguez Fuentes</li>
+                <li>José Ángel Santoyo Moreno</li>
+                <li>Christian Joel De La Fuente Márquez</li>
+            </ul>
         </div>
 
         <div class="col-md-6 d-flex justify-content-center align-items-center right-side">

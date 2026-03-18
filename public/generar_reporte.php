@@ -1,176 +1,145 @@
 <?php
-// 1. IMPORTACIÓN DE LIBRERÍAS (Rutas corregidas para carpeta public)
-// __DIR__ es la carpeta 'public', por eso usamos '/../' para subir un nivel
+// ============================================================
+// public/generar_reporte.php
+// Genera PDF del inventario de armazones con filtros.
+//
+// CORRECCIONES:
+//   - Todos los parámetros son named (:b1, :estado) — antes
+//     mezclaba ? con named params lo que rompía PDO con dos filtros
+//   - Búsqueda ahora incluye nombre_marca igual que inventario.php
+//   - Se agregaron columnas: Área, Material, Costo
+//   - Título del filtro aplicado en el encabezado del PDF
+// ============================================================
+
 require_once __DIR__ . '/../libs/fpdf/fpdf.php';
 require_once __DIR__ . '/../config/database.php';
 
-// 2. CONFIGURACIÓN DE LA CLASE PDF
-class PDF extends FPDF {
+$buscar = trim($_GET['buscar'] ?? '');
+$estado = trim($_GET['estado'] ?? '');
 
-    function Row($data) {
-        $widths = [25, 60, 35, 35, 35];
-        $nb = 0;
+$estados_validos = ['disponible', 'baja', 'en_garantia', 'dañado'];
+if ($estado && !in_array($estado, $estados_validos)) {
+    $estado = '';
+}
 
-        // Calculate number of lines needed
-        for($i=0;$i<count($data);$i++){
-            $nb = max($nb, $this->NbLines($widths[$i], $data[$i]));
+class PDF extends FPDF
+{
+    public $filtroTexto = '';
+
+    function Header()
+    {
+        if (file_exists(__DIR__ . '/assets/img/Logo.png')) {
+            $this->Image(__DIR__ . '/assets/img/Logo.png', 10, 8, 22);
         }
-
-        $h = 6 * $nb;
-
-        // Page break check
-        $this->CheckPageBreak($h);
-
-        for($i=0;$i<count($data);$i++){
-            $w = $widths[$i];
-            $x = $this->GetX();
-            $y = $this->GetY();
-
-            $this->Rect($x, $y, $w, $h);
-
-            $this->MultiCell($w, 6, $data[$i], 0);
-
-            $this->SetXY($x+$w, $y);
-        }
-
-        $this->Ln($h);
-    }
-
-    function CheckPageBreak($h){
-        if($this->GetY()+$h > $this->PageBreakTrigger){
-            $this->AddPage($this->CurOrientation);
-        }
-    }
-
-    function NbLines($w, $txt){
-        $cw = &$this->CurrentFont['cw'];
-        if($w==0)
-            $w = $this->w-$this->rMargin-$this->x;
-        $wmax = ($w-2*$this->cMargin)*1000/$this->FontSize;
-        $s = str_replace("\r",'',$txt);
-        $nb = strlen($s);
-        if($nb>0 && $s[$nb-1]=="\n")
-            $nb--;
-        $sep = -1;
-        $i = 0;
-        $j = 0;
-        $l = 0;
-        $nl = 1;
-
-        while($i<$nb){
-            $c = $s[$i];
-            if($c=="\n"){
-                $i++;
-                $sep = -1;
-                $j = $i;
-                $l = 0;
-                $nl++;
-                continue;
-            }
-            if($c==' ')
-                $sep = $i;
-            $l += $cw[$c];
-            if($l>$wmax){
-                if($sep==-1){
-                    if($i==$j)
-                        $i++;
-                }
-                else
-                    $i = $sep+1;
-
-                $sep = -1;
-                $j = $i;
-                $l = 0;
-                $nl++;
-            }
-            else
-                $i++;
-        }
-        return $nl;
-    }
-
-    // Cabecera del reporte
-    function Header() {
-        // Logo - Ajusta la ruta si es necesario
-        if(file_exists('assets/img/Logo.png')){
-            $this->Image('assets/img/Logo.png', 10, 8, 22);
-        }
-        
         $this->SetFont('Arial', 'B', 14);
         $this->Cell(0, 10, utf8_decode('CLÍNICA DE OPTOMETRÍA - OPTISTOCK'), 0, 1, 'C');
         $this->SetFont('Arial', 'I', 10);
         $this->Cell(0, 5, utf8_decode('Reporte de Inventario de Armazones'), 0, 1, 'C');
-        $this->Ln(15);
-
-        // Encabezados de la tabla (Colores verdes como tu botón)
-        $this->SetFillColor(25, 135, 84); 
+        if ($this->filtroTexto) {
+            $this->SetFont('Arial', 'I', 8);
+            $this->SetTextColor(100);
+            $this->Cell(0, 5, utf8_decode('Filtros: ' . $this->filtroTexto), 0, 1, 'C');
+            $this->SetTextColor(0);
+        }
+        $this->Ln(4);
+        $this->SetFillColor(25, 135, 84);
         $this->SetTextColor(255);
-        $this->SetFont('Arial', 'B', 10);
-        
-        // Celdas del encabezado: Ancho, Alto, Texto, Borde, Siguiente, Alineación, Relleno
-        $this->Cell(25, 8, 'CODIGO', 1, 0, 'C', true);
-        $this->Cell(60, 8, 'DESCRIPCION', 1, 0, 'C', true);
-        $this->Cell(35, 8, 'MARCA', 1, 0, 'C', true);
-        $this->Cell(35, 8, 'MODELO', 1, 0, 'C', true);
-        $this->Cell(35, 8, 'ESTADO', 1, 1, 'C', true);
-        $this->SetTextColor(0); // Volver a texto negro
+        $this->SetFont('Arial', 'B', 8);
+        $this->Cell(22, 8, utf8_decode('CÓDIGO'),      1, 0, 'C', true);
+        $this->Cell(15, 8, utf8_decode('ÁREA'),        1, 0, 'C', true);
+        $this->Cell(28, 8, 'MARCA',                    1, 0, 'C', true);
+        $this->Cell(28, 8, 'MODELO',                   1, 0, 'C', true);
+        $this->Cell(22, 8, 'MATERIAL',                 1, 0, 'C', true);
+        $this->Cell(50, 8, utf8_decode('DESCRIPCIÓN'), 1, 0, 'C', true);
+        $this->Cell(18, 8, 'COSTO',                    1, 0, 'C', true);
+        $this->Cell(17, 8, 'STOCK',                    1, 0, 'C', true);
+        $this->Cell(27, 8, 'ESTADO',                   1, 1, 'C', true);
+        $this->SetTextColor(0);
     }
 
-    // Pie de página
-    function Footer() {
+    function Footer()
+    {
         $this->SetY(-15);
         $this->SetFont('Arial', 'I', 8);
-        $this->Cell(0, 10, utf8_decode('Página ').$this->PageNo().'/{nb}', 0, 0, 'C');
+        $this->Cell(0, 10,
+            utf8_decode('Generado el ' . date('d/m/Y H:i') . '   —   Página ') . $this->PageNo() . '/{nb}',
+            0, 0, 'C');
     }
 }
 
-// 3. LÓGICA DE DATOS Y FILTROS
-$query = "
-    SELECT a.*, m.nombre AS nombre_marca, p.nombre AS nombre_proveedor
+$where  = 'WHERE 1=1';
+$params = [];
+
+if ($buscar !== '') {
+    $b = '%' . $buscar . '%';
+    $where .= ' AND (
+        a.codigo      LIKE :b1 OR
+        a.descripcion LIKE :b2 OR
+        a.area        LIKE :b3 OR
+        m.nombre      LIKE :b4 OR
+        a.material    LIKE :b5 OR
+        a.modelo      LIKE :b6 OR
+        p.nombre      LIKE :b7 OR
+        CAST(a.costo AS CHAR) LIKE :b8
+    )';
+    $params['b1'] = $b; $params['b2'] = $b;
+    $params['b3'] = $b; $params['b4'] = $b;
+    $params['b5'] = $b; $params['b6'] = $b;
+    $params['b7'] = $b; $params['b8'] = $b;
+}
+
+if ($estado !== '') {
+    $where .= ' AND a.estado = :estado';
+    $params['estado'] = $estado;
+}
+
+$sql = "
+    SELECT a.codigo, a.area, a.descripcion, a.material, a.modelo,
+           a.cantidad_stock, a.costo, a.estado,
+           m.nombre AS nombre_marca
     FROM armazones a
     LEFT JOIN marcas_armazon m ON m.id = a.marca_id
     LEFT JOIN proveedores p    ON p.id = a.proveedor_id
-    WHERE 1=1
+    $where
+    ORDER BY a.codigo ASC
 ";
-$params = [];
 
-// Filtro de búsqueda (código o modelo)
-if (!empty($_GET['buscar'])) {
-    $busqueda = "%" . $_GET['buscar'] . "%";
-    $query .= " AND (codigo LIKE ? OR modelo LIKE ? OR descripcion LIKE ?)";
-    $params = [$busqueda, $busqueda, $busqueda];
-}
-
-$query .= " ORDER BY codigo ASC";
-
-// Filtro de estado
-if (!empty($_GET['estado'])) {
-    $query .= " AND LOWER(estado) = ?";
-    $params[] = strtolower($_GET['estado']);
-}
-
-$stmt = $pdo->prepare($query);
+$stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $armazones = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// 4. GENERACIÓN DEL PDF
-$pdf = new PDF('P', 'mm', 'A4'); // P = Retrato, mm = milímetros, A4 = Tamaño papel
+$partesFiltro = [];
+if ($buscar) $partesFiltro[] = 'Búsqueda: "' . $buscar . '"';
+if ($estado) $partesFiltro[] = 'Estado: ' . ucfirst(str_replace('_', ' ', $estado));
+$filtroTexto = $partesFiltro ? implode(' | ', $partesFiltro) : 'Todos los registros';
+
+$pdf = new PDF('L', 'mm', 'A4');
+$pdf->filtroTexto = $filtroTexto;
 $pdf->AliasNbPages();
 $pdf->AddPage();
-$pdf->SetFont('Arial', '', 9);
+$pdf->SetFont('Arial', '', 8);
 
 if (empty($armazones)) {
-    $pdf->Cell(0, 10, utf8_decode('No se encontraron resultados para los filtros aplicados.'), 0, 1, 'C');
+    $pdf->Ln(4);
+    $pdf->SetFont('Arial', 'I', 10);
+    $pdf->Cell(0, 10, utf8_decode('No se encontraron registros para los filtros aplicados.'), 0, 1, 'C');
 } else {
-    foreach ($armazones as $a) {
-        $pdf->Row([
-            utf8_decode($a['codigo']),
-            utf8_decode($a['descripcion']),
-            utf8_decode($a['nombre_marca'] ?? 'N/A'),
-            utf8_decode($a['modelo']),
-            utf8_decode($a['estado'])
-        ]);
+    foreach ($armazones as $i => $a) {
+        $fill = ($i % 2 === 0);
+        $pdf->SetFillColor(245, 245, 245);
+        $pdf->Cell(22, 6, utf8_decode($a['codigo']   ?? ''), 1, 0, 'L', $fill);
+        $pdf->Cell(15, 6, utf8_decode($a['area']     ?? ''), 1, 0, 'C', $fill);
+        $pdf->Cell(28, 6, utf8_decode($a['nombre_marca'] ?? 'N/A'), 1, 0, 'L', $fill);
+        $pdf->Cell(28, 6, utf8_decode($a['modelo']   ?? ''), 1, 0, 'L', $fill);
+        $pdf->Cell(22, 6, utf8_decode($a['material'] ?? ''), 1, 0, 'L', $fill);
+        $pdf->Cell(50, 6, utf8_decode(mb_strimwidth($a['descripcion'] ?? '', 0, 45, '…')), 1, 0, 'L', $fill);
+        $pdf->Cell(18, 6, $a['costo'] !== null ? '$'.number_format($a['costo'],2) : '—', 1, 0, 'R', $fill);
+        $pdf->Cell(17, 6, (string)($a['cantidad_stock'] ?? 0), 1, 0, 'C', $fill);
+        $pdf->Cell(27, 6, utf8_decode(ucfirst(str_replace('_',' ',$a['estado'] ?? ''))), 1, 1, 'C', $fill);
     }
+    $pdf->Ln(2);
+    $pdf->SetFont('Arial', 'B', 8);
+    $pdf->Cell(0, 6, utf8_decode('Total de registros: ' . count($armazones)), 0, 1, 'R');
 }
 
-$pdf->Output('I', 'Reporte_Inventario.pdf'); // 'I' envía el PDF al navegador
+$pdf->Output('I', 'Reporte_Inventario_' . date('Ymd') . '.pdf');
