@@ -124,7 +124,7 @@ class PDF extends FPDF {
 
 // 3. LÓGICA DE DATOS Y FILTROS
 $query = "
-    SELECT m.nombre as MARCA, sum(a.cantidad_stock) as STOCK, sum(a.cantidad_stock*a.costo) as VALOR FROM armazones a, marcas_armazon m WHERE m.id = a.marca_id group by m.nombre;
+    SELECT m.nombre as MARCA, sum(a.cantidad_stock) as STOCK, sum(a.cantidad_stock*a.costo) as VALOR FROM armazones a, marcas_armazon m WHERE m.id = a.marca_id
 ";
 $params = [];
 
@@ -137,9 +137,11 @@ if (!empty($_GET['buscar'])) {
 
 // Filtro de estado
 if (!empty($_GET['estado'])) {
-    $query .= " AND LOWER(estado) = ?";
+    $query .= " AND LOWER(estado) = ? ";
     $params[] = strtolower($_GET['estado']);
 }
+
+$query .= "group by m.nombre";
 
 $stmt = $pdo->prepare($query);
 $stmt->execute($params);

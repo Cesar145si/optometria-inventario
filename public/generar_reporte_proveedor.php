@@ -124,7 +124,7 @@ class PDF extends FPDF {
 
 // 3. LÓGICA DE DATOS Y FILTROS
 $query = "
-    SELECT p.nombre as PROVEEDOR, sum(a.cantidad_stock) as STOCK, sum(a.cantidad_stock*a.costo) as VALOR FROM armazones a, proveedores p WHERE p.id = a.proveedor_id group by p.nombre;
+    SELECT p.nombre as PROVEEDOR, sum(a.cantidad_stock) as STOCK, sum(a.cantidad_stock*a.costo) as VALOR FROM armazones a, proveedores p WHERE p.id = a.proveedor_id group by p.nombre
 ";
 $params = [];
 

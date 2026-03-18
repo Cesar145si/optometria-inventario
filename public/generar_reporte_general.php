@@ -124,7 +124,7 @@ class PDF extends FPDF {
 
 // 3. LÓGICA DE DATOS Y FILTROS
 $query = "
-    SELECT count(id) as UNITS, sum(cantidad_stock) as PRODUCTS, sum(costo*cantidad_stock) as TOTAL FROM armazones WHERE 1=1;
+    SELECT count(id) as UNITS, sum(cantidad_stock) as PRODUCTS, sum(costo*cantidad_stock) as TOTAL FROM armazones WHERE 1=1
 ";
 $params = [];
 

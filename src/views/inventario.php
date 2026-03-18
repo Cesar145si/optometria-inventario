@@ -190,10 +190,17 @@ function urlPagina($pagina) {
             </div>
 
             <!-- Reporte PDF -->
-            <a href="/optometria-inventario/public/generar_reporte.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>"
-               target="_blank" class="btn btn-success flex-shrink-0">
-                <i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte
-            </a>
+             <div class="dropdown flex-shrink-0">
+                <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown"><i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte</button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Normal</a></li>
+                    <li><a class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_general.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Resumen General</a></li>
+                    <li><a class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_proveedor.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Por Proveedor</a></li>
+                    <li><a class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_marca.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Por Marca</a></li>
+                    <li><a class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_critico.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Inventario Critico</a></li>
+                    <li><a class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_edad.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Edad Inventario</a></li>
+                </ul>
+             </div>
 
             <!-- Agregar -->
             <a href="/optometria-inventario/public/index.php?view=agregar_armazon"

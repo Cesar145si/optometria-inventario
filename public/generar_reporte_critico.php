@@ -11,6 +11,10 @@ require_once __DIR__ . '/../config/database.php';
 
 $cantidad = trim($_GET['cantidad'] ?? '2');
 
+if ($cantidad.NAN) {
+    $cantidad = 2;
+}
+
 class PDFCritico extends FPDF
 {
     function Row($data, $widths) {
@@ -64,8 +68,11 @@ class PDFCritico extends FPDF
         $this->SetFont('Arial', 'B', 14);
         $this->Cell(0, 10, utf8_decode('CLÍNICA DE OPTOMETRÍA - OPTISTOCK'), 0, 1, 'C');
         $this->SetFont('Arial', 'I', 10);
-        $amount = trim($_GET['cantidad'] ?? '2');
-        $this->Cell(0, 5, utf8_decode('Reporte de Inventario Crítico (Stock < '. $amount .')'), 0, 1, 'C');
+        $cantidad = trim($_GET['cantidad'] ?? '2');
+        if ($cantidad.NAN) {
+            $cantidad = 2;
+        }
+        $this->Cell(0, 5, utf8_decode('Reporte de Inventario Crítico (Stock < '. $cantidad .')'), 0, 1, 'C');
         $this->Ln(5);
         $this->SetFillColor(25, 135, 84);
         $this->SetTextColor(255);
