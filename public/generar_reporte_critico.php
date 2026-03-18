@@ -80,7 +80,7 @@ class PDFCritico extends FPDF
         $this->SetY(-15);
         $this->SetFont('Arial', 'I', 8);
         $this->Cell(0, 10,
-            utf8_decode('Generado el ' . date('d/m/Y H:i') . '   —   Página ') . $this->PageNo() . '/{nb}',
+            utf8_decode('Generado el ' . date('d/m/Y H:i') . '   -   Página ') . $this->PageNo() . '/{nb}',
             0, 0, 'C');
     }
 }
@@ -129,7 +129,7 @@ if (empty($armazones)) {
     $pdf->SetFont('Arial', 'I', 10);
     $pdf->Cell(0, 10, utf8_decode('No hay armazones con stock crítico.'), 0, 1, 'C');
 } else {
-    foreach ($armazones as $a) {
+    foreach ($armazones as $a) {        
         $pdf->Row([
             utf8_decode($a['codigo']),
             utf8_decode($a['descripcion'] ?? ''),

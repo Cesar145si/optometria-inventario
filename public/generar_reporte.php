@@ -24,6 +24,49 @@ if ($estado && !in_array($estado, $estados_validos)) {
 
 class PDF extends FPDF
 {
+    function Row($data, $widths) {
+        $nb = 0;
+        for ($i = 0; $i < count($data); $i++) {
+            $nb = max($nb, $this->NbLines($widths[$i], $data[$i]));
+        }
+        $h = 6 * $nb;
+        $this->CheckPageBreak($h);
+        for ($i = 0; $i < count($data); $i++) {
+            $w = $widths[$i];
+            $x = $this->GetX(); $y = $this->GetY();
+            $this->Rect($x, $y, $w, $h);
+            $this->MultiCell($w, 6, $data[$i], 0);
+            $this->SetXY($x + $w, $y);
+        }
+        $this->Ln($h);
+    }
+    function CheckPageBreak($h) {
+        if ($this->GetY() + $h > $this->PageBreakTrigger) {
+            $this->AddPage($this->CurOrientation);
+        }
+    }
+
+    function NbLines($w, $txt) {
+        $cw = &$this->CurrentFont['cw'];
+        if ($w == 0) $w = $this->w - $this->rMargin - $this->x;
+        $wmax = ($w - 2 * $this->cMargin) * 1000 / $this->FontSize;
+        $s = str_replace("\r", '', $txt);
+        $nb = strlen($s);
+        if ($nb > 0 && $s[$nb - 1] == "\n") $nb--;
+        $sep = -1; $i = 0; $j = 0; $l = 0; $nl = 1;
+        while ($i < $nb) {
+            $c = $s[$i];
+            if ($c == "\n") { $i++; $sep = -1; $j = $i; $l = 0; $nl++; continue; }
+            if ($c == ' ') $sep = $i;
+            $l += $cw[$c];
+            if ($l > $wmax) {
+                if ($sep == -1) { if ($i == $j) $i++; } else $i = $sep + 1;
+                $sep = -1; $j = $i; $l = 0; $nl++;
+            } else $i++;
+        }
+        return $nl;
+    }
+    
     public $filtroTexto = '';
 
     function Header()
@@ -45,12 +88,12 @@ class PDF extends FPDF
         $this->SetFillColor(25, 135, 84);
         $this->SetTextColor(255);
         $this->SetFont('Arial', 'B', 8);
-        $this->Cell(22, 8, utf8_decode('CÓDIGO'),      1, 0, 'C', true);
-        $this->Cell(15, 8, utf8_decode('ÁREA'),        1, 0, 'C', true);
-        $this->Cell(28, 8, 'MARCA',                    1, 0, 'C', true);
-        $this->Cell(28, 8, 'MODELO',                   1, 0, 'C', true);
+        $this->Cell(33, 8, utf8_decode('CÓDIGO'),      1, 0, 'C', true);
+        $this->Cell(20, 8, utf8_decode('ÁREA'),        1, 0, 'C', true);
+        $this->Cell(34, 8, 'MARCA',                    1, 0, 'C', true);
+        $this->Cell(32, 8, 'MODELO',                   1, 0, 'C', true);
         $this->Cell(22, 8, 'MATERIAL',                 1, 0, 'C', true);
-        $this->Cell(50, 8, utf8_decode('DESCRIPCIÓN'), 1, 0, 'C', true);
+        $this->Cell(60, 8, utf8_decode('DESCRIPCIÓN'), 1, 0, 'C', true);
         $this->Cell(18, 8, 'COSTO',                    1, 0, 'C', true);
         $this->Cell(17, 8, 'STOCK',                    1, 0, 'C', true);
         $this->Cell(27, 8, 'ESTADO',                   1, 1, 'C', true);
@@ -62,7 +105,7 @@ class PDF extends FPDF
         $this->SetY(-15);
         $this->SetFont('Arial', 'I', 8);
         $this->Cell(0, 10,
-            utf8_decode('Generado el ' . date('d/m/Y H:i') . '   —   Página ') . $this->PageNo() . '/{nb}',
+            utf8_decode('Generado el ' . date('d/m/Y H:i') . '   -   Página ') . $this->PageNo() . '/{nb}',
             0, 0, 'C');
     }
 }
@@ -119,23 +162,25 @@ $pdf->AliasNbPages();
 $pdf->AddPage();
 $pdf->SetFont('Arial', '', 8);
 
+$widths = [33, 20, 34, 32, 22, 60, 18, 17, 27];
+
 if (empty($armazones)) {
     $pdf->Ln(4);
     $pdf->SetFont('Arial', 'I', 10);
     $pdf->Cell(0, 10, utf8_decode('No se encontraron registros para los filtros aplicados.'), 0, 1, 'C');
 } else {
     foreach ($armazones as $i => $a) {
-        $fill = ($i % 2 === 0);
-        $pdf->SetFillColor(245, 245, 245);
-        $pdf->Cell(22, 6, utf8_decode($a['codigo']   ?? ''), 1, 0, 'L', $fill);
-        $pdf->Cell(15, 6, utf8_decode($a['area']     ?? ''), 1, 0, 'C', $fill);
-        $pdf->Cell(28, 6, utf8_decode($a['nombre_marca'] ?? 'N/A'), 1, 0, 'L', $fill);
-        $pdf->Cell(28, 6, utf8_decode($a['modelo']   ?? ''), 1, 0, 'L', $fill);
-        $pdf->Cell(22, 6, utf8_decode($a['material'] ?? ''), 1, 0, 'L', $fill);
-        $pdf->Cell(50, 6, utf8_decode(mb_strimwidth($a['descripcion'] ?? '', 0, 45, '…')), 1, 0, 'L', $fill);
-        $pdf->Cell(18, 6, $a['costo'] !== null ? '$'.number_format($a['costo'],2) : '—', 1, 0, 'R', $fill);
-        $pdf->Cell(17, 6, (string)($a['cantidad_stock'] ?? 0), 1, 0, 'C', $fill);
-        $pdf->Cell(27, 6, utf8_decode(ucfirst(str_replace('_',' ',$a['estado'] ?? ''))), 1, 1, 'C', $fill);
+        $pdf->Row([
+            utf8_decode($a['codigo']),
+            utf8_decode($a['area'] ?? ''),
+            utf8_decode($a['nombre_marca'] ?? 'N/A'),
+            utf8_decode($a['modelo'] ?? ''),
+            utf8_decode($a['material'] ?? ''),
+            utf8_decode($a['descripcion'] ?? ''),
+            utf8_decode('$'.$a['costo'] ?? '0'),
+            (string)($a['cantidad_stock'] ?? 0),
+            utf8_decode($a['estado'] ?? '')
+        ], $widths);
     }
     $pdf->Ln(2);
     $pdf->SetFont('Arial', 'B', 8);

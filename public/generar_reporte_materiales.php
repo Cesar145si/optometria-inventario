@@ -51,7 +51,7 @@ class PDF extends FPDF
         $this->SetY(-15);
         $this->SetFont('Arial', 'I', 8);
         $this->Cell(0, 10,
-            utf8_decode('Generado el ' . date('d/m/Y H:i') . '   —   Página ') . $this->PageNo() . '/{nb}',
+            utf8_decode('Generado el ' . date('d/m/Y H:i') . '   -   Página ') . $this->PageNo() . '/{nb}',
             0, 0, 'C');
     }
 }
@@ -147,7 +147,7 @@ if ($tab === 'equipos') {
     $registros = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     $pdf = new PDFEquipos('L', 'mm', 'A4');
-    $pdf->subtitulo   = utf8_decode('Reporte de Equipos Clínicos');
+    $pdf->subtitulo   = 'Reporte de Equipos Clínicos';
     $pdf->filtroTexto = $filtroTexto;
     $pdf->AliasNbPages();
     $pdf->AddPage();
