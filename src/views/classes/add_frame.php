@@ -1,20 +1,18 @@
 <?php
 // ============================================================
 // src/views/classes/add_frame.php
-// Endpoint POST — Insertar un nuevo armazón.
 //
-// CORRECCIONES aplicadas:
-//   - PDO con prepared statements (elimina SQL injection)
-//   - Validación de campos obligatorios antes del INSERT
-//   - Campo 'costo' incluido (antes siempre era NULL)
-//   - Redirect con mensaje de error vía GET para mostrarlo en
-//     agregar_armazon.php si algo falla
+// LÓGICA DE CÓDIGOS ÚNICOS:
+//   - Si cantidad = 1: inserta con el código tal cual.
+//   - Si cantidad > 1: añade sufijos -A, -B, -C… a cada unidad.
+//   - Si ya existen registros con ese código base en la BD
+//     (lotes anteriores), detecta el último sufijo usado y
+//     CONTINÚA desde el siguiente.
+//     Ejemplo: ya existen ARM-001-A y ARM-001-B →
+//     nuevo lote de 3 crea ARM-001-C, ARM-001-D, ARM-001-E.
 // ============================================================
 
-// Sesión iniciada por index.php; solo verificamos que exista
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+session_start();
 
 if (!isset($_SESSION['usuario_id'])) {
     header('Location: /optometria-inventario/public/index.php?view=login');
@@ -23,87 +21,141 @@ if (!isset($_SESSION['usuario_id'])) {
 
 require_once __DIR__ . '/../../../config/database.php';
 
-// Solo aceptar POST
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: /optometria-inventario/public/index.php?view=agregar_armazon');
-    exit;
-}
+// ── Helpers ──────────────────────────────────────────────────
 
-// ── Leer y sanear campos ────────────────────────────────────
-$codigo    = trim($_POST['codigo']      ?? '');
-$desc      = trim($_POST['descripcion'] ?? '') ?: null;
-$area      = trim($_POST['area']        ?? '');
-$marca_id  = intval($_POST['marca']     ?? 0);
-$material  = trim($_POST['material']    ?? '');
-$modelo    = trim($_POST['modelo']      ?? '');
-$garantia  = isset($_POST['garantia']) ? 1 : 0;
-$stock     = max(0, intval($_POST['stock'] ?? 1));
-$costo     = !empty($_POST['costo']) ? floatval($_POST['costo']) : null;
-
-// Si tiene garantía el estado inicial es 'en_garantia', si no 'disponible'
-$estado_inicial = $garantia ? 'en_garantia' : 'disponible';
-
-// proveedor_id puede venir vacío (sin proveedor)
-$proveedor_id = !empty($_POST['proveedor']) ? intval($_POST['proveedor']) : null;
-
-$created_by = (int)$_SESSION['usuario_id'];
-
-// ── Validar obligatorios ─────────────────────────────────────
-$errores = [];
-if (!$codigo)   $errores[] = 'El código es obligatorio.';
-if (!$area)     $errores[] = 'El área es obligatoria.';
-if ($marca_id <= 0) $errores[] = 'Selecciona una marca.';
-if (!$material) $errores[] = 'El material es obligatorio.';
-if (!$modelo)   $errores[] = 'El modelo es obligatorio.';
-
-if (!empty($errores)) {
-    $msg = urlencode(implode(' ', $errores));
-    header('Location: /optometria-inventario/public/index.php?view=agregar_armazon&error=' . $msg);
-    exit;
-}
-
-// ── Verificar que el código no esté duplicado ────────────────
-try {
-    $chk = $pdo->prepare('SELECT id FROM armazones WHERE codigo = :codigo');
-    $chk->execute(['codigo' => $codigo]);
-    if ($chk->fetch()) {
-        $msg = urlencode('El código "' . $codigo . '" ya existe. Usa otro código.');
-        header('Location: /optometria-inventario/public/index.php?view=agregar_armazon&error=' . $msg);
-        exit;
+/**
+ * Número → sufijo alfabético estilo Excel:
+ * 1→A, 2→B … 26→Z, 27→AA, 28→AB …
+ */
+function sufijo(int $n): string
+{
+    $resultado = '';
+    while ($n > 0) {
+        $n--;
+        $resultado = chr(65 + ($n % 26)) . $resultado;
+        $n         = intdiv($n, 26);
     }
+    return $resultado;
+}
 
-    // ── INSERT con prepared statement ────────────────────────
-    $stmt = $pdo->prepare('
-        INSERT INTO armazones
+/**
+ * Sufijo alfabético → número:
+ * A→1, B→2 … Z→26, AA→27 …
+ */
+function sufijoANumero(string $s): int
+{
+    $s   = strtoupper($s);
+    $len = strlen($s);
+    $n   = 0;
+    for ($i = 0; $i < $len; $i++) {
+        $n = $n * 26 + (ord($s[$i]) - 64);
+    }
+    return $n;
+}
+
+/**
+ * Consulta la BD y devuelve el número del último sufijo
+ * ya usado para ese código base (0 si ninguno aún).
+ */
+function ultimoSufijoUsado(PDO $pdo, string $codigoBase): int
+{
+    $stmt = $pdo->prepare(
+        "SELECT codigo FROM armazones
+         WHERE codigo LIKE :patron
+           AND codigo REGEXP :regex"
+    );
+    $stmt->execute([
+        ':patron' => $codigoBase . '-%',
+        ':regex'  => '^' . preg_quote($codigoBase, '/') . '-[A-Z]+$',
+    ]);
+    $codigos = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+    if (empty($codigos)) return 0;
+
+    $maxN = 0;
+    foreach ($codigos as $cod) {
+        $partes = explode('-', $cod);
+        $suf    = end($partes);
+        if (ctype_alpha($suf)) {
+            $maxN = max($maxN, sufijoANumero($suf));
+        }
+    }
+    return $maxN;
+}
+
+// ── Recoger y validar datos ───────────────────────────────────
+$codigoBase   = trim($_POST['codigo']      ?? '');
+$descripcion  = trim($_POST['descripcion'] ?? '');
+$area         = trim($_POST['area']        ?? '');
+$marca_id     = intval($_POST['marca']     ?? 0) ?: null;
+$material     = trim($_POST['material']    ?? '');
+$modelo       = trim($_POST['modelo']      ?? '');
+$proveedor_id = intval($_POST['proveedor'] ?? 0) ?: null;
+$garantia     = isset($_POST['garantia']) ? 1 : 0;
+$cantidad     = max(1, intval($_POST['stock'] ?? 1));
+$costo        = ($_POST['costo'] ?? '') !== '' ? floatval($_POST['costo']) : null;
+$estado       = trim($_POST['estado'] ?? 'disponible');
+$usuario_id   = $_SESSION['usuario_id'];
+
+$estados_validos = ['disponible', 'dañado', 'en_garantia', 'baja', 'donado'];
+if (!in_array($estado, $estados_validos)) $estado = 'disponible';
+
+if ($codigoBase === '' || $area === '' || !$marca_id || $material === '' || $modelo === '') {
+    $err = urlencode('Faltan campos obligatorios.');
+    header("Location: /optometria-inventario/public/index.php?view=agregar_armazon&error=$err");
+    exit;
+}
+
+// ── Detectar desde qué sufijo continuar ──────────────────────
+$desde = ($cantidad > 1) ? ultimoSufijoUsado($pdo, $codigoBase) : 0;
+
+// ── Inserción ────────────────────────────────────────────────
+$sql = "INSERT INTO armazones
             (codigo, descripcion, area, marca_id, material, modelo,
-             proveedor_id, tiene_garantia, cantidad_stock, costo,
-             estado, created_by)
+             proveedor_id, tiene_garantia, cantidad_stock, costo, estado, created_by)
         VALUES
             (:codigo, :descripcion, :area, :marca_id, :material, :modelo,
-             :proveedor_id, :tiene_garantia, :cantidad_stock, :costo,
-             :estado, :created_by)
-    ');
+             :proveedor_id, :garantia, 1, :costo, :estado, :created_by)";
 
-    $stmt->execute([
-        'codigo'         => $codigo,
-        'descripcion'    => $desc,
-        'area'           => $area,
-        'marca_id'       => $marca_id,
-        'material'       => $material,
-        'modelo'         => $modelo,
-        'proveedor_id'   => $proveedor_id,
-        'tiene_garantia' => $garantia,
-        'cantidad_stock' => $stock,
-        'costo'          => $costo,
-        'estado'         => $estado_inicial,
-        'created_by'     => $created_by,
-    ]);
+$stmt       = $pdo->prepare($sql);
+$errores    = [];
+$insertados = 0;
 
-    header('Location: /optometria-inventario/public/index.php?view=inventario&ok=1');
-    exit;
+for ($i = 1; $i <= $cantidad; $i++) {
+    $codigoFinal = ($cantidad === 1)
+        ? $codigoBase
+        : $codigoBase . '-' . sufijo($desde + $i);
 
-} catch (PDOException $e) {
-    $msg = urlencode('Error al guardar el armazón. Intenta de nuevo.');
-    header('Location: /optometria-inventario/public/index.php?view=agregar_armazon&error=' . $msg);
-    exit;
+    try {
+        $stmt->execute([
+            ':codigo'       => $codigoFinal,
+            ':descripcion'  => $descripcion ?: null,
+            ':area'         => $area,
+            ':marca_id'     => $marca_id,
+            ':material'     => $material,
+            ':modelo'       => $modelo,
+            ':proveedor_id' => $proveedor_id,
+            ':garantia'     => $garantia,
+            ':costo'        => $costo,
+            ':estado'       => $estado,
+            ':created_by'   => $usuario_id,
+        ]);
+        $insertados++;
+    } catch (PDOException $e) {
+        $errores[] = ($e->getCode() === '23000')
+            ? "Código \"$codigoFinal\" ya existe."
+            : "Error en \"$codigoFinal\": " . $e->getMessage();
+    }
 }
+
+// ── Redirección con resultado ─────────────────────────────────
+if ($insertados > 0 && empty($errores)) {
+    header('Location: /optometria-inventario/public/index.php?view=inventario&ok=1');
+} elseif ($insertados > 0) {
+    $msg = urlencode("Insertados $insertados de $cantidad. Conflictos: " . implode(', ', $errores));
+    header("Location: /optometria-inventario/public/index.php?view=inventario&ok=1&error=$msg");
+} else {
+    $msg = urlencode(implode(' | ', $errores));
+    header("Location: /optometria-inventario/public/index.php?view=agregar_armazon&error=$msg");
+}
+exit;

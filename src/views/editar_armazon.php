@@ -34,7 +34,7 @@ $proveedores = $pdo->query('SELECT id, nombre FROM proveedores ORDER BY nombre')
 $error = !empty($_GET['error']) ? htmlspecialchars($_GET['error']) : '';
 
 // Estados posibles
-$estados = ['disponible', 'dañado', 'en_garantia', 'baja'];
+$estados = ['disponible', 'dañado', 'en_garantia', 'baja', 'donado', 'inventario_muerto'];
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -166,9 +166,18 @@ $estados = ['disponible', 'dañado', 'en_garantia', 'baja'];
                     <div class="col-sm-4">
                         <label class="form-label fw-semibold">Estado</label>
                         <select name="estado" class="form-select">
-                            <?php foreach ($estados as $e): ?>
+                            <?php
+                            $etiquetasEstado = [
+                                'disponible'       => 'Disponible',
+                                'dañado'           => 'Dañado',
+                                'en_garantia'      => 'En garantía',
+                                'baja'             => 'Baja',
+                                'donado'           => 'Donado',
+                                'inventario_muerto'=> 'Inventario muerto',
+                            ];
+                            foreach ($estados as $e): ?>
                                 <option value="<?= $e ?>" <?= $arm['estado'] === $e ? 'selected' : '' ?>>
-                                    <?= ucfirst(str_replace('_', ' ', $e)) ?>
+                                    <?= $etiquetasEstado[$e] ?? ucfirst(str_replace('_', ' ', $e)) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>

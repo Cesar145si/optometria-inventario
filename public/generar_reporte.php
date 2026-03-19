@@ -17,7 +17,7 @@ require_once __DIR__ . '/../config/database.php';
 $buscar = trim($_GET['buscar'] ?? '');
 $estado = trim($_GET['estado'] ?? '');
 
-$estados_validos = ['disponible', 'baja', 'en_garantia', 'dañado'];
+$estados_validos = ['disponible', 'baja', 'en_garantia', 'dañado', 'donado', 'inventario_muerto'];
 if ($estado && !in_array($estado, $estados_validos)) {
     $estado = '';
 }
@@ -110,7 +110,14 @@ $armazones = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $partesFiltro = [];
 if ($buscar) $partesFiltro[] = 'Búsqueda: "' . $buscar . '"';
-if ($estado) $partesFiltro[] = 'Estado: ' . ucfirst(str_replace('_', ' ', $estado));
+if ($estado) {
+    $etiquetaFiltro = match($estado) {
+        'inventario_muerto' => 'Inventario muerto',
+        'en_garantia'       => 'En garantía',
+        default             => ucfirst(str_replace('_', ' ', $estado)),
+    };
+    $partesFiltro[] = 'Estado: ' . $etiquetaFiltro;
+}
 $filtroTexto = $partesFiltro ? implode(' | ', $partesFiltro) : 'Todos los registros';
 
 $pdf = new PDF('L', 'mm', 'A4');
@@ -127,6 +134,11 @@ if (empty($armazones)) {
     foreach ($armazones as $i => $a) {
         $fill = ($i % 2 === 0);
         $pdf->SetFillColor(245, 245, 245);
+        $etiquetaEstado = match(strtolower($a['estado'] ?? '')) {
+            'inventario_muerto' => 'Inv. Muerto',
+            'en_garantia'       => 'En Garantia',
+            default             => ucfirst(str_replace('_', ' ', $a['estado'] ?? '')),
+        };
         $pdf->Cell(22, 6, utf8_decode($a['codigo']   ?? ''), 1, 0, 'L', $fill);
         $pdf->Cell(15, 6, utf8_decode($a['area']     ?? ''), 1, 0, 'C', $fill);
         $pdf->Cell(28, 6, utf8_decode($a['nombre_marca'] ?? 'N/A'), 1, 0, 'L', $fill);
@@ -135,7 +147,7 @@ if (empty($armazones)) {
         $pdf->Cell(50, 6, utf8_decode(mb_strimwidth($a['descripcion'] ?? '', 0, 45, '…')), 1, 0, 'L', $fill);
         $pdf->Cell(18, 6, $a['costo'] !== null ? '$'.number_format($a['costo'],2) : '—', 1, 0, 'R', $fill);
         $pdf->Cell(17, 6, (string)($a['cantidad_stock'] ?? 0), 1, 0, 'C', $fill);
-        $pdf->Cell(27, 6, utf8_decode(ucfirst(str_replace('_',' ',$a['estado'] ?? ''))), 1, 1, 'C', $fill);
+        $pdf->Cell(27, 6, utf8_decode($etiquetaEstado), 1, 1, 'C', $fill);
     }
     $pdf->Ln(2);
     $pdf->SetFont('Arial', 'B', 8);

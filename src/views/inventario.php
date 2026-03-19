@@ -17,6 +17,22 @@ if (!isset($_SESSION['usuario_id'])) {
 
 require_once __DIR__ . '/../../config/database.php';
 
+// ── Auto-clasificación: inventario muerto (≥ 365 días) ───────
+// Se ejecuta silenciosamente en cada carga de la vista.
+// Solo afecta armazones 'disponible' que ya cumplieron 365 días.
+try {
+    $pdo->exec("
+        UPDATE armazones
+        SET estado                 = 'inventario_muerto',
+            fecha_inventario_muerto = CURDATE()
+        WHERE estado = 'disponible'
+          AND DATEDIFF(NOW(), created_at) >= 365
+          AND fecha_inventario_muerto IS NULL
+    ");
+} catch (PDOException $e) {
+    // Si la columna no existe aún (pre-migración), ignorar silenciosamente.
+}
+
 // ── Paginación ───────────────────────────────────────────────
 $por_pagina = 20;
 $pagina     = max(1, intval($_GET['pagina'] ?? 1));
@@ -184,6 +200,10 @@ function urlPagina($pagina) {
                            href="?view=inventario&estado=en_garantia">En garantía</a></li>
                     <li><a class="dropdown-item text-secondary fw-semibold"
                            href="?view=inventario&estado=dañado">Dañado</a></li>
+                    <li><a class="dropdown-item fw-semibold" style="color:#6f42c1"
+                           href="?view=inventario&estado=donado">Donado</a></li>
+                    <li><a class="dropdown-item fw-semibold" style="color:#0dcaf0"
+                           href="?view=inventario&estado=inventario_muerto">Inventario muerto</a></li>
                     <li><hr class="dropdown-divider"></li>
                     <li><a class="dropdown-item" href="?view=inventario">Quitar filtro</a></li>
                 </ul>
@@ -239,12 +259,26 @@ function urlPagina($pagina) {
                     <?php else: ?>
                         <?php foreach ($armazones as $a):
                             $estado = strtolower($a['estado'] ?? '');
-                            $badge  = match($estado) {
-                                'disponible'  => 'bg-success-subtle text-success',
-                                'baja'        => 'bg-danger-subtle text-danger',
-                                'en_garantia' => 'bg-warning-subtle text-warning',
-                                'dañado'      => 'bg-secondary-subtle text-secondary',
-                                default       => 'bg-light text-dark',
+
+                            // Colores 100% inline — no depende de clases Bootstrap.
+                            $badgeStyle = match($estado) {
+                                'disponible'        => 'background:#d1e7dd; color:#0a3622;',
+                                'baja'              => 'background:#f8d7da; color:#58151c;',
+                                'en_garantia'       => 'background:#fff3cd; color:#664d03;',
+                                'dañado'       => 'background:#e2e3e5; color:#2b2d2f;',
+                                'donado'            => 'background:#ede7f6; color:#6f42c1;',
+                                'inventario_muerto' => 'background:#cff4fc; color:#055160;',
+                                default             => 'background:#e2e3e5; color:#2b2d2f;',
+                            };
+
+                            $etiqueta = match($estado) {
+                                'disponible'        => 'Disponible',
+                                'baja'              => 'Baja',
+                                'en_garantia'       => 'En Garantía',
+                                'dañado'       => 'Dañado',
+                                'donado'            => 'Donado',
+                                'inventario_muerto' => 'Inv. Muerto',
+                                default             => ucfirst(str_replace('_', ' ', $estado)),
                             };
                         ?>
                         <tr>
@@ -257,8 +291,9 @@ function urlPagina($pagina) {
                             <td><?= htmlspecialchars($a['nombre_proveedor'] ?? '—') ?></td>
                             <td><?= $a['costo'] !== null ? '$' . number_format($a['costo'], 2) : '—' ?></td>
                             <td>
-                                <span class="badge rounded-pill <?= $badge ?> px-3 text-capitalize">
-                                    <?= htmlspecialchars(str_replace('_', ' ', $estado)) ?>
+                                <span class="badge rounded-pill px-3 fw-semibold"
+                                      style="<?= $badgeStyle ?>; font-size:.78em;">
+                                    <?= $etiqueta ?>
                                 </span>
                             </td>
                             <td class="text-center"><?= (int)($a['cantidad_stock'] ?? 0) ?></td>

@@ -84,7 +84,7 @@ CREATE TABLE armazones (
     codigo         VARCHAR(60) NOT NULL UNIQUE,
     descripcion    TEXT,
     area           VARCHAR(80),
-    marca_id       INT,
+    marca_id       INT, 
     material       VARCHAR(80),
     modelo         VARCHAR(80),
     proveedor_id   INT,
@@ -259,3 +259,30 @@ INSERT INTO categorias_inmobiliario (nombre) VALUES
 -- Proveedor de ejemplo
 INSERT INTO proveedores (nombre, telefono, email) VALUES
     ('Proveedor General', '8110000000', 'contacto@proveedor.com');
+
+-- ============================================================
+-- MIGRACIÓN: Nuevos estados de armazones
+-- Ejecutar UNA SOLA VEZ contra optometria_bd
+-- ============================================================
+
+-- 1. Agregar los nuevos valores al ENUM de armazones
+ALTER TABLE armazones
+    MODIFY COLUMN estado
+        ENUM('disponible','dañado','en_garantia','baja','donado','inventario_muerto')
+        DEFAULT 'disponible';
+ 
+-- 2. Agregar columna para registrar la fecha en que pasó a inventario_muerto
+--    (útil para reportes y auditoría)
+ALTER TABLE armazones
+    ADD COLUMN IF NOT EXISTS fecha_inventario_muerto DATE NULL
+        COMMENT 'Fecha en que el armazón cumplió 365 días y pasó a inventario_muerto';
+ 
+-- 3. Vista auxiliar: muestra armazones que YA deberían ser inventario_muerto
+--    pero aún no han sido actualizados (útil para detectar desfases).
+CREATE OR REPLACE VIEW v_armazones_vencidos AS
+    SELECT id, codigo, descripcion, created_at,
+           DATEDIFF(NOW(), created_at) AS dias_en_inventario
+    FROM armazones
+    WHERE estado = 'disponible'
+      AND DATEDIFF(NOW(), created_at) >= 365;
+ 

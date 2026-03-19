@@ -179,8 +179,11 @@ $ok    = isset($_GET['ok']);
                             Cantidad <span class="text-danger">*</span>
                         </label>
                         <input type="number" name="stock" class="form-control"
-                               min="0" max="9999" required
+                               min="1" max="9999" required
                                value="<?= htmlspecialchars($_POST['stock'] ?? '1') ?>">
+                        <div class="form-text text-muted">
+                            Si ingresas más de 1, se crearán armazones con código único (ARM-001-A, ARM-001-B…)
+                        </div>
                     </div>
 
                     <div class="col-sm-4">
@@ -188,6 +191,17 @@ $ok    = isset($_GET['ok']);
                         <input type="number" name="costo" class="form-control"
                                min="0" step="0.01" placeholder="0.00"
                                value="<?= htmlspecialchars($_POST['costo'] ?? '') ?>">
+                    </div>
+
+                    <!-- Estado inicial -->
+                    <div class="col-sm-4">
+                        <label class="form-label fw-semibold">Estado inicial</label>
+                        <select name="estado" class="form-select">
+                            <option value="disponible" <?= ($_POST['estado'] ?? 'disponible') === 'disponible' ? 'selected' : '' ?>>Disponible</option>
+                            <option value="donado"     <?= ($_POST['estado'] ?? '') === 'donado'     ? 'selected' : '' ?>>Donado</option>
+                            <option value="dañado"     <?= ($_POST['estado'] ?? '') === 'dañado'     ? 'selected' : '' ?>>Dañado</option>
+                            <option value="baja"       <?= ($_POST['estado'] ?? '') === 'baja'       ? 'selected' : '' ?>>Baja</option>
+                        </select>
                     </div>
 
                     <!-- Garantía -->
