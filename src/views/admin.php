@@ -209,11 +209,11 @@ $usuarios = $stmtUsuarios->fetchAll();
                                     </td>
                                     <td>
                                         <div class="action-btns d-flex gap-1">
+                                            <?php if (!$esAdmin): ?>
                                             <button class="btn-accion" title="<?= $u['activo'] ? 'Desactivar' : 'Activar' ?>"
                                                 onclick="toggleUsuario(this, <?= $u['id'] ?>, <?= $u['activo'] ?>)">
                                                 <?= $u['activo'] ? '🚫' : '✅' ?>
                                             </button>
-                                            <?php if (!$esAdmin): ?>
                                             <button class="btn-accion eliminar" title="Eliminar usuario"
                                                 onclick="eliminarUsuario(this, <?= $u['id'] ?>, '<?= htmlspecialchars(addslashes($nombre_completo)) ?>')">
                                                 🗑️
