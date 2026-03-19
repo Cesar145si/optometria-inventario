@@ -143,8 +143,8 @@ if (empty($armazones)) {
         $dias  = intval($age->format('%a'));
 
         if ($dias < 90)       $period = 'Activo';
-        elseif ($dias < 150)  $period = 'Lento';
-        elseif ($dias < 399)  $period = 'Viejo';
+        elseif ($dias < 182)  $period = 'Lento';
+        elseif ($dias < 365)  $period = 'Viejo';
         else                  $period = 'Inventario Muerto';
 
         $resumen[$period]++;
