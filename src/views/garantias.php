@@ -172,6 +172,7 @@ function formatearFecha($fecha, $meses)
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Garantías — Armazones</title>
 <link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap-icons.css">
 <link rel="stylesheet" href="/optometria-inventario/public/assets/css/materiales.css">
 <link rel="stylesheet" href="/optometria-inventario/public/assets/css/administrador.css">
 <link rel="stylesheet" href="/optometria-inventario/public/assets/css/garantias.css">
@@ -220,7 +221,7 @@ function formatearFecha($fecha, $meses)
     <!-- TÍTULO + BOTÓN NUEVO FOLIO -->
     <div class="page-title-row">
         <div>
-            <h2 class="page-title">Garantías — Armazones</h2>
+            <h2 class="page-title"><i class="bi bi-shield-check me-2"></i>Garantías — Armazones</h2>
             <p class="page-subtitle">Gestiona los folios de garantía abiertos con proveedores</p>
         </div>
         <button class="btn btn-guardar px-4" onclick="abrirModal()">＋ Nuevo Folio</button>
