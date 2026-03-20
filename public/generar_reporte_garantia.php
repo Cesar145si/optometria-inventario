@@ -126,12 +126,12 @@ $pdf->Ln(4);
 $pdf->SetFont('Arial', 'B', 10);
 $campos = [
     'Folio' => $g['folio'],
-    'Armazón' => ($g['nombre_armazon'] ?? 'N/A') . ' - ' . ($g['nombre_marca'] ?? 'N/A'),
+    'Armazón' => ($g['nombre_armazon'] ?? 'N/A') . ' — ' . ($g['nombre_marca'] ?? 'N/A'),
     'Código armazón' => $g['codigo_armazon'] ?? 'N/A',
     'Proveedor' => $g['nombre_proveedor'] ?? 'Sin asignar',
     'Estado' => $estado_texto,
-    'Fecha de apertura' => $g['fecha_apertura'] ?? '-',
-    'Fecha de resolución' => $g['fecha_resolucion'] ?? '-',
+    'Fecha de apertura' => $g['fecha_apertura'] ?? '—',
+    'Fecha de resolución' => $g['fecha_resolucion'] ?? '—',
 ];
 
 $pdf->SetFillColor(240, 240, 240);
