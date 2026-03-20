@@ -61,7 +61,7 @@ $estados = ['disponible', 'dañado', 'en_garantia', 'baja', 'donado', 'inventari
     </button>
     <nav class="mobile-menu" id="mobileMenu">
         <ul>
-            <li><a href="/optometria-inventario/public/index.php?view=inventario" class="active">Inventario de Armazones</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=inventario">Inventario de Armazones</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario de Equipos</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=garantias">Garantías</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=admin">Usuarios</a></li>
