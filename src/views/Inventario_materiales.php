@@ -207,7 +207,7 @@ function urlPagMat($pag) {
         </li>
         <li class="nav-item">
             <a class="nav-link <?= $tab==='inmobiliario'?'active':'' ?>" href="?view=Inventario_materiales&tab=inmobiliario">
-                <i class="bi bi-building me-1"></i> Inmobiliario
+                <i class="bi bi-building-fill me-1"></i> Inmobiliario
                 <span class="badge bg-secondary ms-1"><?= $total_in ?></span>
             </a>
         </li>
