@@ -79,8 +79,7 @@ if ($hay_filtro) {
         } elseif ($estado_filtro === 'activo') {
             $where_eq .= ' AND ec.cantidad_servicio > 0';
         } elseif ($estado_filtro === 'baja') {
-            $where_eq .= ' AND ec.estado = :estado';
-            $params_eq['estado'] = $estado_filtro;
+            $where_eq .= ' AND (ec.cantidad_mantenimiento + ec.cantidad_servicio) < ec.cantidad_total';
         } else {
             $where_eq .= ' AND ec.estado = :estado';
             $params_eq['estado'] = $estado_filtro;
