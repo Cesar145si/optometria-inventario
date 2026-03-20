@@ -195,7 +195,7 @@ function formatearFecha($fecha, $meses)
 <!-- HEADER -->
 <header class="site-header">
     <div class="header-logo">
-        <a href="/optometria-inventario/public/index.php?view=garantias">
+        <a href="/optometria-inventario/public/index.php?view=inventario">
             <img src="/optometria-inventario/public/assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
             <span class="logo-text">Clínica Optometría</span>
         </a>

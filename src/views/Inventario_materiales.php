@@ -178,7 +178,11 @@ function urlPagMat($pag) {
 <div class="container mt-4">
 
     <div class="mb-3">
+        <?php if ($tab == 'inmobiliario'): ?>
+        <h4 class="fw-semibold"><i class="bi bi-building me-2"></i>Inventario — Equipos e Inmobiliario</h4>
+        <?php else: ?>
         <h4 class="fw-semibold"><i class="bi bi-cpu me-2"></i>Inventario — Equipos e Inmobiliario</h4>
+        <?php endif; ?>
     </div>
 
     <?php if ($msg_ok): ?>
