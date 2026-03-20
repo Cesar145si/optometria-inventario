@@ -83,7 +83,7 @@ if (!empty($_GET['editar_marca'])) {
     <!-- TÍTULO + VOLVER -->
     <div class="page-title-row mb-4">
         <div>
-            <h2 class="page-title">Catálogos</h2>
+            <h2 class="page-title"><i class="bi bi-card-list me-2"></i>Catálogos</h2>
             <p class="page-subtitle">Gestiona proveedores y marcas de armazones</p>
         </div>
         <a href="/optometria-inventario/public/index.php?view=admin"
