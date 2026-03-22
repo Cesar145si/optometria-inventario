@@ -2,14 +2,8 @@
 
 // Contraseña de emergencia: solo se muestra en el panel izquierdo al pasar el cursor.
 // Solo recupera el hash si está en desarrollo — en producción esto siempre queda vacío.
-$admin_pass_hint = '';
-// IMPORTANTE: Este bloque solo funciona en ENVIRONMENT=development
-// En producción define('ENVIRONMENT','production') y esta línea no ejecuta nada visible.
-if (defined('ENVIRONMENT') && ENVIRONMENT === 'development') {
-    // No mostramos la contraseña real — mostramos solo un recordatorio visual.
-    // Para cambiar la contraseña de emergencia, edita este string.
-    $admin_pass_hint = '12345678';  // CAMBIA ESTO en producción
-}
+// Contraseña de emergencia — siempre visible al pasar cursor en el login
+$admin_pass_hint = '12345678';
 
 $error = '';
 
@@ -107,6 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <!-- Contraseña de emergencia: invisible hasta pasar el cursor -->
                     <div class="text-center mb-1" style="height:22px;">
                         <span id="adminPassHint"
+                              title="Contraseña de administrador"
                               style="
                                 font-size:.78rem;
                                 letter-spacing:.5px;
@@ -121,7 +116,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                               "
                               onmouseenter="this.style.color='#333';this.style.background='#f0f0f0'"
                               onmouseleave="this.style.color='transparent';this.style.background='transparent'">
-                             <?= htmlspecialchars($admin_pass_hint) ?>
+                            🔑 <?= htmlspecialchars($admin_pass_hint) ?>
                         </span>
                     </div>
                     <?php endif; ?>
