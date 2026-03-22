@@ -152,9 +152,15 @@ $estados = ['disponible', 'en_garantia', 'dañado', 'baja', 'donado', 'inventari
                     </div>
 
                     <div class="col-sm-4">
-                        <label class="form-label fw-semibold">Cantidad <span class="text-danger">*</span></label>
-                        <input type="number" name="stock" class="form-control" min="0" max="9999" required
-                               value="<?= (int)$arm['cantidad_stock'] ?>">
+                        <label class="form-label fw-semibold">Stock actual</label>
+                        <input type="number" name="stock" class="form-control"
+                               value="<?= (int)$arm['cantidad_stock'] ?>" readonly
+                               style="background:#f8f9fa; cursor:not-allowed;"
+                               title="El stock se gestiona agregando nuevas unidades desde 'Agregar Armazón'">
+                        <div class="form-text text-muted">
+                            Para agregar más unidades usa
+                            <a href="/optometria-inventario/public/index.php?view=agregar_armazon">Agregar Armazón</a>.
+                        </div>
                     </div>
 
                     <div class="col-sm-4">

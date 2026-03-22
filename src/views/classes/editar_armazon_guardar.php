@@ -25,7 +25,9 @@ $marca_id    = intval($_POST['marca']     ?? 0);
 $material    = trim($_POST['material']    ?? '');
 $modelo      = trim($_POST['modelo']      ?? '');
 $desc        = trim($_POST['descripcion'] ?? '') ?: null;
-$stock       = max(0, intval($_POST['stock'] ?? 0));
+// Stock no se edita desde aquí — se conserva el valor actual en BD
+// Para agregar unidades se usa agregar_armazon.php
+$stock = null; // se resolverá abajo con el valor real
 $costo       = !empty($_POST['costo']) ? floatval($_POST['costo']) : null;
 $estado      = $_POST['estado'] ?? 'disponible';
 $proveedor_id  = !empty($_POST['proveedor']) ? intval($_POST['proveedor']) : null;
@@ -42,6 +44,12 @@ if ($estado !== 'donado') {
 }
 
 $estados_validos = ['disponible', 'en_garantia', 'dañado', 'baja', 'donado', 'inventario_muerto'];
+
+// Obtener stock actual desde BD para no modificarlo
+$stmtStock = $pdo->prepare('SELECT cantidad_stock FROM armazones WHERE id = :id');
+$stmtStock->execute(['id' => $id]);
+$rowStock = $stmtStock->fetch();
+$stock = $rowStock ? (int)$rowStock['cantidad_stock'] : 0;
 
 $errores = [];
 if ($id <= 0)       $errores[] = 'ID inválido.';
