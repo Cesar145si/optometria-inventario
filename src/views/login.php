@@ -107,7 +107,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <!-- Contraseña de emergencia: invisible hasta pasar el cursor -->
                     <div class="text-center mb-1" style="height:22px;">
                         <span id="adminPassHint"
-                              title="Contraseña de administrador"
                               style="
                                 font-size:.78rem;
                                 letter-spacing:.5px;
@@ -122,7 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                               "
                               onmouseenter="this.style.color='#333';this.style.background='#f0f0f0'"
                               onmouseleave="this.style.color='transparent';this.style.background='transparent'">
-                            🔑 <?= htmlspecialchars($admin_pass_hint) ?>
+                             <?= htmlspecialchars($admin_pass_hint) ?>
                         </span>
                     </div>
                     <?php endif; ?>
