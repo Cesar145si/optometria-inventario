@@ -1,13 +1,15 @@
 <?php
 // ============================================================
 // src/views/inventario.php
-//
-// CORRECCIONES:
-//   - Filtro de búsqueda ahora compara contra nombre_marca
-//     (antes comparaba contra marca_id, nunca coincidía)
-//   - Paginación real con LIMIT/OFFSET en SQL
-//   - Botones Editar y Eliminar por cada fila
-//   - Mensaje de éxito/error desde redirect de add_frame.php
+// CAMBIOS:
+//   - Botón "Ver todos" que carga todos los armazones paginados
+//     ordenados por updated_at DESC (más recientes primero)
+//   - Columna extra en tabla: cuando estado = donado, muestra
+//     icono que al pasar el cursor revela a quién y cuándo se donó
+//   - La lógica de carga ahora tiene 3 modos:
+//       ver_todos=1 → todos los registros paginados
+//       buscar/estado → filtro activo
+//       nada         → tabla vacía (comportamiento original)
 // ============================================================
 
 if (!isset($_SESSION['usuario_id'])) {
@@ -17,61 +19,64 @@ if (!isset($_SESSION['usuario_id'])) {
 
 require_once __DIR__ . '/../../config/database.php';
 
+// ── Permisos granulares ──────────────────────────────────────
+$es_admin      = isset($_SESSION['rol']) && (int)$_SESSION['rol'] === 1;
+$p             = $_SESSION['permisos'] ?? [];
+$puede_agregar = $es_admin || in_array('Agregar armazones', $p);
+$puede_editar  = $es_admin || in_array('Editar armazones',  $p);
+$puede_reporte = $es_admin || in_array('Generar reporte armazones', $p);
+$ver_todos_ok  = $es_admin || in_array('Ver armazones', $p);
+
 // ── Auto-clasificación: inventario muerto (≥ 365 días) ───────
-// Se ejecuta silenciosamente en cada carga de la vista.
-// Solo afecta armazones 'disponible' que ya cumplieron 365 días.
 try {
     $pdo->exec("
         UPDATE armazones
-        SET estado                 = 'inventario_muerto',
+        SET estado                  = 'inventario_muerto',
             fecha_inventario_muerto = CURDATE()
         WHERE estado = 'disponible'
           AND DATEDIFF(NOW(), created_at) >= 365
           AND fecha_inventario_muerto IS NULL
     ");
-} catch (PDOException $e) {
-    // Si la columna no existe aún (pre-migración), ignorar silenciosamente.
-}
+} catch (PDOException $e) { /* pre-migración, ignorar */ }
 
 // ── Paginación ───────────────────────────────────────────────
 $por_pagina = 20;
 $pagina     = max(1, intval($_GET['pagina'] ?? 1));
 $offset     = ($pagina - 1) * $por_pagina;
 
-// ── Solo cargar datos si hay filtro activo ───────────────────
-// El cliente pidió que la tabla aparezca vacía por defecto.
-// Los datos solo se cargan cuando el usuario busca o filtra.
+$ver_todos  = isset($_GET['ver_todos']) && $_GET['ver_todos'] == '1';
 $hay_filtro = !empty($_GET['buscar']) || !empty($_GET['estado']);
 
 $armazones       = [];
 $total_registros = 0;
 $total_paginas   = 1;
 
-if ($hay_filtro) {
+if ($ver_todos || $hay_filtro) {
     $where  = 'WHERE 1=1';
     $params = [];
 
-    if (!empty($_GET['buscar'])) {
-        $b = '%' . $_GET['buscar'] . '%';
-        $where .= ' AND (
-            a.codigo      LIKE :b1 OR
-            a.descripcion LIKE :b2 OR
-            a.area        LIKE :b3 OR
-            m.nombre      LIKE :b4 OR
-            a.material    LIKE :b5 OR
-            a.modelo      LIKE :b6 OR
-            p.nombre      LIKE :b7 OR
-            CAST(a.costo AS CHAR) LIKE :b8
-        )';
-        $params['b1'] = $b; $params['b2'] = $b;
-        $params['b3'] = $b; $params['b4'] = $b;
-        $params['b5'] = $b; $params['b6'] = $b;
-        $params['b7'] = $b; $params['b8'] = $b;
-    }
-
-    if (!empty($_GET['estado'])) {
-        $where .= ' AND a.estado = :estado';
-        $params['estado'] = $_GET['estado'];
+    if ($hay_filtro) {
+        if (!empty($_GET['buscar'])) {
+            $b = '%' . $_GET['buscar'] . '%';
+            $where .= ' AND (
+                a.codigo      LIKE :b1 OR
+                a.descripcion LIKE :b2 OR
+                a.area        LIKE :b3 OR
+                m.nombre      LIKE :b4 OR
+                a.material    LIKE :b5 OR
+                a.modelo      LIKE :b6 OR
+                p.nombre      LIKE :b7 OR
+                CAST(a.costo AS CHAR) LIKE :b8
+            )';
+            $params['b1'] = $b; $params['b2'] = $b;
+            $params['b3'] = $b; $params['b4'] = $b;
+            $params['b5'] = $b; $params['b6'] = $b;
+            $params['b7'] = $b; $params['b8'] = $b;
+        }
+        if (!empty($_GET['estado'])) {
+            $where .= ' AND a.estado = :estado';
+            $params['estado'] = $_GET['estado'];
+        }
     }
 
     $sqlCount = "SELECT COUNT(*) FROM armazones a
@@ -88,24 +93,22 @@ if ($hay_filtro) {
             LEFT JOIN marcas_armazon m ON m.id = a.marca_id
             LEFT JOIN proveedores p    ON p.id = a.proveedor_id
             $where
-            ORDER BY a.created_at DESC
+            ORDER BY a.updated_at DESC, a.created_at DESC
             LIMIT :limite OFFSET :offset";
 
     $stmt = $pdo->prepare($sql);
-    foreach ($params as $k => $v) {
-        $stmt->bindValue($k, $v);
-    }
+    foreach ($params as $k => $v) $stmt->bindValue($k, $v);
     $stmt->bindValue('limite', $por_pagina, PDO::PARAM_INT);
     $stmt->bindValue('offset', $offset,     PDO::PARAM_INT);
     $stmt->execute();
     $armazones = $stmt->fetchAll();
 }
 
-// ── Mensajes de operación anterior ──────────────────────────
+// ── Mensajes ─────────────────────────────────────────────────
 $msg_ok    = !empty($_GET['ok'])    ? 'Operación realizada correctamente.' : '';
-$msg_error = !empty($_GET['error']) ? htmlspecialchars($_GET['error'])    : '';
+$msg_error = !empty($_GET['error']) ? htmlspecialchars($_GET['error'])     : '';
 
-// ── URL base para paginación (preserva filtros) ──────────────
+// ── URL base para paginación (preserva filtros y ver_todos) ──
 function urlPagina($pagina) {
     $p = $_GET;
     $p['pagina'] = $pagina;
@@ -121,6 +124,36 @@ function urlPagina($pagina) {
     <link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap-icons.css">
     <link rel="stylesheet" href="/optometria-inventario/public/assets/css/materiales.css">
+    <style>
+        /* Tooltip de donación */
+        .donacion-info {
+            position: relative;
+            display: inline-block;
+            cursor: pointer;
+        }
+        .donacion-info .donacion-tooltip {
+            visibility: hidden;
+            opacity: 0;
+            background: #1f3864;
+            color: #fff;
+            font-size: .78rem;
+            border-radius: 6px;
+            padding: 6px 10px;
+            position: absolute;
+            z-index: 999;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            transition: opacity .2s;
+            pointer-events: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,.25);
+        }
+        .donacion-info:hover .donacion-tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
 </head>
 <body class="bg-light">
 
@@ -179,11 +212,24 @@ function urlPagina($pagina) {
                            placeholder="Buscar por código, descripción, área, marca, material, modelo, proveedor o costo…"
                            value="<?= htmlspecialchars($_GET['buscar'] ?? '') ?>">
                     <button class="btn btn-success" type="submit">Buscar</button>
-                    <?php if (!empty($_GET['buscar']) || !empty($_GET['estado'])): ?>
+                    <?php if ($hay_filtro || $ver_todos): ?>
                         <a href="?view=inventario" class="btn btn-outline-secondary">Limpiar</a>
                     <?php endif; ?>
                 </div>
             </form>
+
+            <!-- Ver todos -->
+            <?php if (!$ver_todos && !$hay_filtro): ?>
+                <a href="?view=inventario&ver_todos=1"
+                   class="btn btn-outline-primary flex-shrink-0" title="Mostrar todos los armazones">
+                    <i class="bi bi-list-ul me-1"></i>Ver todos
+                </a>
+            <?php elseif ($ver_todos): ?>
+                <a href="?view=inventario"
+                   class="btn btn-primary flex-shrink-0" title="Ocultar lista completa">
+                    <i class="bi bi-x-lg me-1"></i>Ocultar lista
+                </a>
+            <?php endif; ?>
 
             <!-- Filtro de estado -->
             <div class="dropdown flex-shrink-0">
@@ -209,17 +255,21 @@ function urlPagina($pagina) {
                 </ul>
             </div>
 
-            <!-- Reporte PDF -->
+            <!-- Reporte PDF — solo si tiene permiso -->
+            <?php if ($puede_reporte): ?>
             <a href="/optometria-inventario/public/generar_reporte.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>"
                target="_blank" class="btn btn-success flex-shrink-0">
                 <i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte
             </a>
+            <?php endif; ?>
 
-            <!-- Agregar -->
+            <!-- Agregar — solo si tiene permiso agregar -->
+            <?php if ($puede_agregar): ?>
             <a href="/optometria-inventario/public/index.php?view=agregar_armazon"
                class="btn btn-success flex-shrink-0">
                 <i class="bi bi-plus-lg"></i>
             </a>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -251,21 +301,20 @@ function urlPagina($pagina) {
                                     <p class="mt-2 fw-semibold">No se encontraron armazones con ese criterio</p>
                                 <?php else: ?>
                                     <i class="bi bi-search fs-1"></i>
-                                    <p class="mt-2 fw-semibold">Usa el buscador o los filtros para ver armazones</p>
+                                    <p class="mt-2 fw-semibold">Usa el buscador, los filtros o "Ver todos" para ver armazones</p>
                                     <small>Puedes buscar por código, descripción, área, marca, material, modelo, proveedor o costo</small>
-                                <?php endif; ?> 
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php else: ?>
                         <?php foreach ($armazones as $a):
-                            $estado = strtolower($a['estado'] ?? '');
+                            $estado = trim(strtolower($a['estado'] ?? ''));
 
-                            // Colores 100% inline — no depende de clases Bootstrap.
                             $badgeStyle = match($estado) {
                                 'disponible'        => 'background:#d1e7dd; color:#0a3622;',
                                 'baja'              => 'background:#f8d7da; color:#58151c;',
                                 'en_garantia'       => 'background:#fff3cd; color:#664d03;',
-                                'dañado'       => 'background:#e2e3e5; color:#2b2d2f;',
+                                'dañado'            => 'background:#e2e3e5; color:#2b2d2f;',
                                 'donado'            => 'background:#ede7f6; color:#6f42c1;',
                                 'inventario_muerto' => 'background:#cff4fc; color:#055160;',
                                 default             => 'background:#e2e3e5; color:#2b2d2f;',
@@ -275,7 +324,7 @@ function urlPagina($pagina) {
                                 'disponible'        => 'Disponible',
                                 'baja'              => 'Baja',
                                 'en_garantia'       => 'En Garantía',
-                                'dañado'       => 'Dañado',
+                                'dañado'            => 'Dañado',
                                 'donado'            => 'Donado',
                                 'inventario_muerto' => 'Inv. Muerto',
                                 default             => ucfirst(str_replace('_', ' ', $estado)),
@@ -291,13 +340,33 @@ function urlPagina($pagina) {
                             <td><?= htmlspecialchars($a['nombre_proveedor'] ?? '—') ?></td>
                             <td><?= $a['costo'] !== null ? '$' . number_format($a['costo'], 2) : '—' ?></td>
                             <td>
-                                <span class="badge rounded-pill px-3 fw-semibold"
-                                      style="<?= $badgeStyle ?>; font-size:.78em;">
-                                    <?= $etiqueta ?>
-                                </span>
+                                <?php if ($estado === 'donado'): ?>
+                                    <div class="donacion-info">
+                                        <span class="badge rounded-pill px-3 fw-semibold"
+                                              style="<?= $badgeStyle ?>; font-size:.78em; cursor:<?= (!empty($a['donado_a']) || !empty($a['fecha_donacion'])) ? 'help' : 'default' ?>;">
+                                            <?= $etiqueta ?><?php if (!empty($a['donado_a']) || !empty($a['fecha_donacion'])): ?> <i class="bi bi-info-circle ms-1"></i><?php endif; ?>
+                                        </span>
+                                        <?php if (!empty($a['donado_a']) || !empty($a['fecha_donacion'])): ?>
+                                        <div class="donacion-tooltip">
+                                            <?php if (!empty($a['donado_a'])): ?>
+                                                <div><strong>A:</strong> <?= htmlspecialchars($a['donado_a']) ?></div>
+                                            <?php endif; ?>
+                                            <?php if (!empty($a['fecha_donacion'])): ?>
+                                                <div><strong>Fecha:</strong> <?= date('d/m/Y', strtotime($a['fecha_donacion'])) ?></div>
+                                            <?php endif; ?>
+                                        </div>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php else: ?>
+                                    <span class="badge rounded-pill px-3 fw-semibold"
+                                          style="<?= $badgeStyle ?>; font-size:.78em;">
+                                        <?= $etiqueta ?>
+                                    </span>
+                                <?php endif; ?>
                             </td>
                             <td class="text-center"><?= (int)($a['cantidad_stock'] ?? 0) ?></td>
                             <td>
+                                <?php if ($puede_editar): ?>
                                 <div class="d-flex gap-1">
                                     <a href="/optometria-inventario/public/index.php?view=editar_armazon&id=<?= $a['id'] ?>"
                                        class="btn btn-outline-secondary btn-sm" title="Editar">
@@ -312,6 +381,7 @@ function urlPagina($pagina) {
                                         </button>
                                     </form>
                                 </div>
+                                <?php endif; ?>
                             </td>
                         </tr>
                         <?php endforeach; ?>
@@ -321,12 +391,13 @@ function urlPagina($pagina) {
         </div>
 
         <!-- PAGINACIÓN -->
-        <div class="card-footer bg-white border-0 d-flex justify-content-between align-items-center">
+        <div class="card-footer bg-white border-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
             <small class="text-muted">
-                <?php if ($hay_filtro): ?>
+                <?php if ($hay_filtro || $ver_todos): ?>
                     Mostrando <?= count($armazones) ?> de <?= $total_registros ?> registros
+                    <?php if ($ver_todos): ?>(todos, ordenados por más reciente)<?php endif; ?>
                 <?php else: ?>
-                    Ingresa un criterio de búsqueda para ver resultados
+                    Ingresa un criterio de búsqueda o haz clic en "Ver todos"
                 <?php endif; ?>
             </small>
             <?php if ($total_paginas > 1): ?>
@@ -335,11 +406,17 @@ function urlPagina($pagina) {
                     <li class="page-item <?= $pagina <= 1 ? 'disabled' : '' ?>">
                         <a class="page-link" href="<?= urlPagina($pagina - 1) ?>">Anterior</a>
                     </li>
-                    <?php for ($i = 1; $i <= $total_paginas; $i++): ?>
+                    <?php
+                    // Mostrar máximo 7 páginas alrededor de la actual
+                    $inicio = max(1, $pagina - 3);
+                    $fin    = min($total_paginas, $pagina + 3);
+                    if ($inicio > 1): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif;
+                    for ($i = $inicio; $i <= $fin; $i++): ?>
                         <li class="page-item <?= $i === $pagina ? 'active' : '' ?>">
                             <a class="page-link" href="<?= urlPagina($i) ?>"><?= $i ?></a>
                         </li>
-                    <?php endfor; ?>
+                    <?php endfor;
+                    if ($fin < $total_paginas): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif; ?>
                     <li class="page-item <?= $pagina >= $total_paginas ? 'disabled' : '' ?>">
                         <a class="page-link" href="<?= urlPagina($pagina + 1) ?>">Siguiente</a>
                     </li>

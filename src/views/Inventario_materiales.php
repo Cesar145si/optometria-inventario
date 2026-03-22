@@ -10,6 +10,13 @@ if (!isset($_SESSION['usuario_id'])) {
 
 require_once __DIR__ . '/../../config/database.php';
 
+// ── Permisos granulares ──────────────────────────────────────
+$es_admin_mat      = isset($_SESSION['rol']) && (int)$_SESSION['rol'] === 1;
+$pm                = $_SESSION['permisos'] ?? [];
+$puede_agregar_mat = $es_admin_mat || in_array('Agregar equipos',            $pm);
+$puede_editar_mat  = $es_admin_mat || in_array('Editar equipos',             $pm);
+$puede_reporte_mat = $es_admin_mat || in_array('Generar reporte equipos',    $pm);
+
 // ── Auto-corrección de estado según cantidades reales ────────
 // Se ejecuta en cada carga de la vista para mantener coherencia
 // entre las cantidades ingresadas y el estado almacenado en BD.
@@ -55,12 +62,13 @@ $estado_filtro = trim($_GET['estado'] ?? '');
 $msg_ok        = !empty($_GET['ok'])    ? 'Operación realizada correctamente.' : '';
 $msg_error     = !empty($_GET['error']) ? htmlspecialchars($_GET['error'])     : '';
 $hay_filtro    = !empty($buscar) || !empty($estado_filtro);
+$ver_todos_mat = isset($_GET['ver_todos']) && $_GET['ver_todos'] == '1';
 
 $equipos = []; $inmobiliario = [];
 $total_eq = 0; $total_in = 0;
 $total_pag_eq = 1; $total_pag_in = 1;
 
-if ($hay_filtro) {
+if ($hay_filtro || $ver_todos_mat) {
     $where_eq  = 'WHERE 1=1';
     $params_eq = [];
     if ($buscar !== '') {
@@ -90,7 +98,7 @@ if ($hay_filtro) {
     $stmtCntEq->execute($params_eq);
     $total_eq     = (int)$stmtCntEq->fetchColumn();
     $total_pag_eq = max(1, ceil($total_eq / $por_pagina));
-    $stmtEq = $pdo->prepare("SELECT ec.id, ec.codigo, ec.nombre, ec.descripcion, ec.modelo, ec.cantidad_total, ec.cantidad_servicio, ec.cantidad_mantenimiento, ec.estado, ec.imagen_url, COALESCE(me.nombre,'S/M') AS marca FROM equipos_clinicos ec LEFT JOIN marcas_equipos me ON me.id = ec.marca_id $where_eq ORDER BY ec.nombre ASC LIMIT :lim OFFSET :off");
+    $stmtEq = $pdo->prepare("SELECT ec.id, ec.codigo, ec.nombre, ec.descripcion, ec.modelo, ec.cantidad_total, ec.cantidad_servicio, ec.cantidad_mantenimiento, ec.estado, ec.imagen_url, COALESCE(me.nombre,'S/M') AS marca FROM equipos_clinicos ec LEFT JOIN marcas_equipos me ON me.id = ec.marca_id $where_eq ORDER BY ec.created_at DESC, ec.id DESC LIMIT :lim OFFSET :off");
     foreach ($params_eq as $k => $v) $stmtEq->bindValue($k, $v);
     $stmtEq->bindValue('lim', $por_pagina, PDO::PARAM_INT);
     $stmtEq->bindValue('off', $offset,     PDO::PARAM_INT);
@@ -113,7 +121,7 @@ if ($hay_filtro) {
     $stmtCntIn->execute($params_in);
     $total_in     = (int)$stmtCntIn->fetchColumn();
     $total_pag_in = max(1, ceil($total_in / $por_pagina));
-    $stmtIn = $pdo->prepare("SELECT i.id, i.codigo, i.nombre, i.descripcion, i.cantidad, i.estado, i.ubicacion, i.imagen_url, COALESCE(ci.nombre,'Sin categoría') AS categoria FROM inmobiliario i LEFT JOIN categorias_inmobiliario ci ON ci.id = i.categoria_id $where_in ORDER BY ci.nombre ASC, i.nombre ASC LIMIT :lim OFFSET :off");
+    $stmtIn = $pdo->prepare("SELECT i.id, i.codigo, i.nombre, i.descripcion, i.cantidad, i.estado, i.ubicacion, i.imagen_url, COALESCE(ci.nombre,'Sin categoría') AS categoria FROM inmobiliario i LEFT JOIN categorias_inmobiliario ci ON ci.id = i.categoria_id $where_in ORDER BY i.created_at DESC, i.id DESC LIMIT :lim OFFSET :off");
     foreach ($params_in as $k => $v) $stmtIn->bindValue($k, $v);
     $stmtIn->bindValue('lim', $por_pagina, PDO::PARAM_INT);
     $stmtIn->bindValue('off', $offset,     PDO::PARAM_INT);
@@ -223,9 +231,24 @@ function urlPagMat($pag) {
                     <button class="btn btn-success" type="submit">Buscar</button>
                     <?php if ($buscar || $estado_filtro): ?>
                         <a href="?view=Inventario_materiales&tab=<?= $tab ?>" class="btn btn-outline-secondary">Limpiar</a>
+                    <?php elseif ($ver_todos_mat): ?>
+                        <a href="?view=Inventario_materiales&tab=<?= $tab ?>" class="btn btn-outline-secondary">Limpiar</a>
                     <?php endif; ?>
                 </div>
             </form>
+
+            <!-- Ver todos -->
+            <?php if (!$ver_todos_mat && !$hay_filtro): ?>
+                <a href="?view=Inventario_materiales&tab=<?= $tab ?>&ver_todos=1"
+                   class="btn btn-outline-primary flex-shrink-0">
+                    <i class="bi bi-list-ul me-1"></i>Ver todos
+                </a>
+            <?php elseif ($ver_todos_mat): ?>
+                <a href="?view=Inventario_materiales&tab=<?= $tab ?>"
+                   class="btn btn-primary flex-shrink-0">
+                    <i class="bi bi-x-lg me-1"></i>Ocultar lista
+                </a>
+            <?php endif; ?>
 
             <?php if ($tab === 'equipos'): ?>
             <div class="dropdown flex-shrink-0">
@@ -256,14 +279,18 @@ function urlPagMat($pag) {
             </div>
             <?php endif; ?>
 
-            <a href="/optometria-inventario/public/generar_reporte_materiales.php?tab=<?= $tab ?>&buscar=<?= urlencode($buscar) ?>&estado=<?= urlencode($estado_filtro) ?>"
+            <?php if ($puede_reporte_mat): ?>
+               <a href="/optometria-inventario/public/generar_reporte_materiales.php?tab=<?= $tab ?>&buscar=<?= urlencode($buscar) ?>&estado=<?= urlencode($estado_filtro) ?>"
                target="_blank" class="btn btn-success flex-shrink-0 <?= !$hay_filtro ? 'disabled' : '' ?>">
                 <i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte
             </a>
+               <?php endif; ?>
+            <?php if ($puede_editar_mat): ?>
             <button class="btn btn-success flex-shrink-0" id="btnAbrirAgregar">
                 <i class="bi bi-plus-lg"></i>
                 <span id="lblBtnAgregar"><?= $tab==='equipos' ? 'Agregar equipo' : 'Agregar item' ?></span>
             </button>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -342,8 +369,10 @@ function urlPagMat($pag) {
                             </td>
                             <td onclick="event.stopPropagation()">
                                 <div class="d-flex gap-1">
+                                    <?php if ($puede_editar_mat): ?>
                                     <button onclick="abrirEditarEq(<?= $eq['id'] ?>)" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil"></i></button>
                                     <button onclick="abrirEliminarEq('<?= $eq['id'] ?>','<?= addslashes($eq['nombre']) ?>','<?= $eq['codigo'] ?>')" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                                    <?php endif; ?>
                                 </div>
                             </td>
                         </tr>
@@ -442,8 +471,10 @@ function urlPagMat($pag) {
                             <td><?= htmlspecialchars($it['ubicacion'] ?? '—') ?></td>
                             <td onclick="event.stopPropagation()">
                                 <div class="d-flex gap-1">
+                                    <?php if ($puede_editar_mat): ?>
                                     <button onclick="abrirEditarInmo(<?= $it['id'] ?>)" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil"></i></button>
                                     <button onclick="abrirEliminarInmo('<?= $it['id'] ?>','<?= addslashes($it['nombre']) ?>','<?= $it['codigo'] ?>')" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                                    <?php endif; ?>
                                 </div>
                             </td>
                         </tr>

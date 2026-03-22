@@ -194,6 +194,29 @@ $estados = ['disponible', 'dañado', 'en_garantia', 'baja', 'donado', 'inventari
                         </div>
                     </div>
 
+                    <!-- Campos de donación: solo visibles cuando estado = donado -->
+                    <div class="col-12" id="camposDonacion"
+                         style="<?= ($arm['estado'] ?? '') === 'donado' ? '' : 'display:none;' ?>">
+                        <hr class="my-2">
+                        <p class="fw-semibold mb-2 text-purple" style="color:#6f42c1;">
+                            <i class="bi bi-heart me-1"></i>Información de donación
+                        </p>
+                        <div class="row g-3">
+                            <div class="col-sm-8">
+                                <label class="form-label fw-semibold">Donado a</label>
+                                <input type="text" name="donado_a" class="form-control"
+                                       placeholder="Nombre de la persona o institución"
+                                       maxlength="150"
+                                       value="<?= htmlspecialchars($arm['donado_a'] ?? '') ?>">
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="form-label fw-semibold">Fecha de donación</label>
+                                <input type="date" name="fecha_donacion" class="form-control"
+                                       value="<?= htmlspecialchars($arm['fecha_donacion'] ?? '') ?>">
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
 
                 <div class="mt-4 d-flex gap-2">
@@ -211,6 +234,12 @@ $estados = ['disponible', 'dañado', 'en_garantia', 'baja', 'donado', 'inventari
 
 <script src="/optometria-inventario/public/assets/js/bootstrap.bundle.min.js"></script>
 <script>
+// Mostrar/ocultar campos de donación según estado seleccionado
+document.querySelector('[name="estado"]').addEventListener('change', function() {
+    const campos = document.getElementById('camposDonacion');
+    campos.style.display = this.value === 'donado' ? '' : 'none';
+});
+
 const toggle = document.getElementById('menuToggle');
 const menu   = document.getElementById('mobileMenu');
 toggle.addEventListener('click', e => {
