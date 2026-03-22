@@ -34,7 +34,7 @@ $proveedores = $pdo->query('SELECT id, nombre FROM proveedores ORDER BY nombre')
 $error = !empty($_GET['error']) ? htmlspecialchars($_GET['error']) : '';
 
 // Estados posibles
-$estados = ['disponible', 'dañado', 'en_garantia', 'baja', 'donado', 'inventario_muerto'];
+$estados = ['disponible', 'en_garantia', 'dañado', 'baja', 'donado', 'inventario_muerto'];
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -169,8 +169,8 @@ $estados = ['disponible', 'dañado', 'en_garantia', 'baja', 'donado', 'inventari
                             <?php
                             $etiquetasEstado = [
                                 'disponible'       => 'Disponible',
-                                'dañado'           => 'Dañado',
                                 'en_garantia'      => 'En garantía',
+                                'dañado'           => 'Dañado',
                                 'baja'             => 'Baja',
                                 'donado'           => 'Donado',
                                 'inventario_muerto'=> 'Inventario muerto',
@@ -183,16 +183,7 @@ $estados = ['disponible', 'dañado', 'en_garantia', 'baja', 'donado', 'inventari
                         </select>
                     </div>
 
-                    <div class="col-12 d-flex align-items-center">
-                        <div class="form-check">
-                            <input type="checkbox" name="garantia" id="garantiaBox"
-                                   class="form-check-input"
-                                   <?= $arm['tiene_garantia'] ? 'checked' : '' ?>>
-                            <label class="form-check-label fw-semibold" for="garantiaBox">
-                                Tiene garantía
-                            </label>
-                        </div>
-                    </div>
+
 
                     <!-- Campos de donación: solo visibles cuando estado = donado -->
                     <div class="col-12" id="camposDonacion"

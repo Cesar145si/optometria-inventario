@@ -28,10 +28,12 @@ $desc        = trim($_POST['descripcion'] ?? '') ?: null;
 $stock       = max(0, intval($_POST['stock'] ?? 0));
 $costo       = !empty($_POST['costo']) ? floatval($_POST['costo']) : null;
 $estado      = $_POST['estado'] ?? 'disponible';
-$garantia    = isset($_POST['garantia']) ? 1 : 0;
 $proveedor_id  = !empty($_POST['proveedor']) ? intval($_POST['proveedor']) : null;
 $donado_a      = trim($_POST['donado_a']      ?? '') ?: null;
 $fecha_donacion = !empty($_POST['fecha_donacion']) ? $_POST['fecha_donacion'] : null;
+
+// tiene_garantia se deriva del estado
+$garantia = ($estado === 'en_garantia') ? 1 : 0;
 
 // Si el estado ya no es 'donado', limpiar datos de donación
 if ($estado !== 'donado') {
@@ -39,7 +41,7 @@ if ($estado !== 'donado') {
     $fecha_donacion = null;
 }
 
-$estados_validos = ['disponible', 'dañado', 'en_garantia', 'baja', 'donado', 'inventario_muerto'];
+$estados_validos = ['disponible', 'en_garantia', 'dañado', 'baja', 'donado', 'inventario_muerto'];
 
 $errores = [];
 if ($id <= 0)       $errores[] = 'ID inválido.';
@@ -137,9 +139,8 @@ try {
     $stmt->execute($params);
 
     // ── Folio de garantía automático al editar ──────────────────
-    // Si el estado cambia a 'en_garantia' o si se activa 'tiene_garantia',
-    // crear un folio SOLO si no existe ya uno abierto para este armazón.
-    if ($garantia === 1 || $estado === 'en_garantia') {
+    // Se crea folio cuando el estado cambia a en_garantia.
+    if ($estado === 'en_garantia') {
         $chkFolio = $pdo->prepare("
             SELECT COUNT(*) FROM folios_garantia
             WHERE armazon_id = :aid AND estado IN ('abierto','enviado_proveedor')

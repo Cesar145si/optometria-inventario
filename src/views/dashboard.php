@@ -38,49 +38,135 @@ $disp = array_filter($mods, function($m) use ($p, &$vistas) {
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Inicio — OptiStock</title>
-<link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap.min.css">
-<link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap-icons.css">
-<style>
-body{background:#f0f4f8;font-family:'Segoe UI',sans-serif;}
-.wrap{max-width:900px;margin:0 auto;padding:2.5rem 1rem;}
-.banner{background:linear-gradient(135deg,#198754,#0d503a);color:#fff;border-radius:14px;padding:1.8rem 2rem;margin-bottom:2rem;}
-.banner h2{font-weight:700;margin-bottom:.2rem;}
-.banner p{opacity:.85;margin:0;}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:1.1rem;}
-.card-m{background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.07);padding:1.5rem 1rem;text-align:center;text-decoration:none;color:inherit;border-top:4px solid var(--c);transition:transform .15s,box-shadow .15s;}
-.card-m:hover{transform:translateY(-3px);box-shadow:0 6px 20px rgba(0,0,0,.12);color:inherit;text-decoration:none;}
-.ico{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto .8rem;font-size:1.5rem;}
-.card-m h6{font-weight:700;margin-bottom:.25rem;font-size:.95rem;}
-.card-m small{color:#6c757d;font-size:.75rem;display:block;line-height:1.4;}
-.noperms{text-align:center;padding:3rem 1rem;color:#6c757d;}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inicio — OptiStock</title>
+    <link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap-icons.css">
+    <link rel="stylesheet" href="/optometria-inventario/public/assets/css/materiales.css">
+    <style>
+        /* Tarjetas de módulo */
+        .module-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 1.1rem;
+            margin-top: 1rem;
+        }
+        .module-card {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.07);
+            padding: 1.6rem 1.2rem;
+            text-align: center;
+            text-decoration: none;
+            color: inherit;
+            border-top: 4px solid var(--card-color);
+            transition: transform .15s, box-shadow .15s;
+            display: block;
+        }
+        .module-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0,0,0,.12);
+            color: inherit;
+            text-decoration: none;
+        }
+        .module-icon {
+            width: 54px; height: 54px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto .9rem;
+            font-size: 1.5rem;
+        }
+        .module-card h6 { font-weight: 700; margin-bottom: .3rem; font-size: .95rem; }
+        .module-card small { color: #6c757d; font-size: .78rem; display: block; line-height: 1.4; }
+        .no-permisos { text-align: center; padding: 4rem 1rem; color: #6c757d; }
+    </style>
 </head>
-<body>
-<div class="wrap">
-<div style="text-align:right;margin-bottom:1.2rem;">
-    <a href="/optometria-inventario/public/index.php?view=logout" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-box-arrow-right me-1"></i>Cerrar sesión
-    </a>
+<body class="bg-light">
+
+<!-- HEADER — idéntico al de inventario.php -->
+<header class="site-header">
+    <div class="header-logo">
+        <a href="/optometria-inventario/public/index.php?view=dashboard">
+            <img src="/optometria-inventario/public/assets/img/Logo.png" alt="Logo" class="logo-img">
+            <span class="logo-text">Clínica Optometría</span>
+        </a>
+    </div>
+    <button class="hamburger" id="menuToggle" aria-label="Abrir menú">
+        <span></span><span></span><span></span>
+    </button>
+    <nav class="mobile-menu" id="mobileMenu">
+        <ul>
+            <?php if(in_array('Ver armazones',$p)||in_array('Agregar armazones',$p)||in_array('Editar armazones',$p)): ?>
+            <li><a href="/optometria-inventario/public/index.php?view=inventario">Inventario de Armazones</a></li>
+            <?php endif; ?>
+            <?php if(in_array('Ver equipos',$p)||in_array('Agregar equipos',$p)||in_array('Editar equipos',$p)): ?>
+            <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario de Equipos</a></li>
+            <?php endif; ?>
+            <?php if(in_array('Ver garantias',$p)||in_array('Agregar garantias',$p)||in_array('Editar garantias',$p)): ?>
+            <li><a href="/optometria-inventario/public/index.php?view=garantias">Garantías</a></li>
+            <?php endif; ?>
+            <li><a href="/optometria-inventario/public/index.php?view=logout">Salir</a></li>
+        </ul>
+    </nav>
+</header>
+
+<div class="container mt-4">
+
+    <!-- Saludo + info -->
+    <div class="mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div>
+            <h4 class="fw-semibold mb-0">
+                <i class="bi bi-grid-3x3-gap-fill me-2 text-success"></i>
+                Bienvenido, <?= htmlspecialchars(explode(' ', $nom)[0]) ?>
+            </h4>
+            <small class="text-muted">Selecciona una sección para comenzar</small>
+        </div>
+    </div>
+
+    <!-- Grid de módulos -->
+    <?php if (empty($disp)): ?>
+        <div class="card shadow-sm border-0">
+            <div class="card-body no-permisos">
+                <i class="bi bi-lock fs-1 d-block mb-3 text-muted"></i>
+                <h5 class="fw-semibold">Sin permisos asignados</h5>
+                <p class="text-muted">Tu cuenta aún no tiene módulos habilitados.<br>Contacta al administrador del sistema.</p>
+            </div>
+        </div>
+    <?php else: ?>
+        <div class="module-grid">
+            <?php foreach ($disp as $m): ?>
+                <a href="/optometria-inventario/public/<?= htmlspecialchars($m['url']) ?>"
+                   class="module-card"
+                   style="--card-color: <?= $m['col'] ?>">
+                    <div class="module-icon"
+                         style="background:<?= $m['col'] ?>20; color:<?= $m['col'] ?>">
+                        <i class="bi <?= $m['ico'] ?>"></i>
+                    </div>
+                    <h6><?= htmlspecialchars($m['titulo']) ?></h6>
+                    <small><?= htmlspecialchars($m['sub']) ?></small>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+
 </div>
-<div class="banner">
-    <h2><i class="bi bi-grid-3x3-gap-fill me-2"></i>Bienvenido, <?= htmlspecialchars(explode(' ',$nom)[0]) ?></h2>
-    <p>Selecciona una sección para comenzar.</p>
-</div>
-<?php if(empty($disp)): ?>
-<div class="noperms"><i class="bi bi-lock fs-1 d-block mb-3"></i><h5>Sin permisos asignados</h5><p>Contacta al administrador.</p></div>
-<?php else: ?>
-<div class="grid">
-<?php foreach($disp as $m): ?>
-<a href="/optometria-inventario/public/<?= htmlspecialchars($m['url']) ?>" class="card-m" style="--c:<?= $m['col'] ?>">
-    <div class="ico" style="background:<?= $m['col'] ?>20;color:<?= $m['col'] ?>"><i class="bi <?= $m['ico'] ?>"></i></div>
-    <h6><?= htmlspecialchars($m['titulo']) ?></h6>
-    <small><?= htmlspecialchars($m['sub']) ?></small>
-</a>
-<?php endforeach; ?>
-</div>
-<?php endif; ?>
-</div>
+
+<script src="/optometria-inventario/public/assets/js/bootstrap.bundle.min.js"></script>
+<script>
+const toggle = document.getElementById('menuToggle');
+const menu   = document.getElementById('mobileMenu');
+toggle.addEventListener('click', e => {
+    e.stopPropagation();
+    menu.classList.toggle('show');
+    toggle.classList.toggle('open');
+});
+document.addEventListener('click', e => {
+    if (!toggle.contains(e.target) && !menu.contains(e.target)) {
+        menu.classList.remove('show');
+        toggle.classList.remove('open');
+    }
+});
+</script>
 </body>
 </html>
