@@ -8,7 +8,7 @@ $admin_pass_hint = '';
 if (defined('ENVIRONMENT') && ENVIRONMENT === 'development') {
     // No mostramos la contraseña real — mostramos solo un recordatorio visual.
     // Para cambiar la contraseña de emergencia, edita este string.
-    $admin_pass_hint = 'Admin1234';  // CAMBIA ESTO en producción
+    $admin_pass_hint = '12345678';  // CAMBIA ESTO en producción
 }
 
 $error = '';
