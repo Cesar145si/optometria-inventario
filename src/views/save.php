@@ -1,3 +1,3 @@
 <?php
-$lastBackup = '2026-03-23';
+$lastBackup = '2026-01-01';
 ?>
