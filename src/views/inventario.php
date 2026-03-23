@@ -221,12 +221,12 @@ function urlPagina($pagina) {
             <!-- Ver todos -->
             <?php if (!$ver_todos && !$hay_filtro): ?>
                 <a href="?view=inventario&ver_todos=1"
-                   class="btn btn-outline-primary flex-shrink-0" title="Mostrar todos los armazones">
+                   class="btn btn-outline-secondary flex-shrink-0" title="Mostrar todos los armazones">
                     <i class="bi bi-list-ul me-1"></i>Ver todos
                 </a>
             <?php elseif ($ver_todos): ?>
                 <a href="?view=inventario"
-                   class="btn btn-primary flex-shrink-0" title="Ocultar lista completa">
+                   class="btn btn-outline-secondary flex-shrink-0" title="Ocultar lista completa">
                     <i class="bi bi-x-lg me-1"></i>Ocultar lista
                 </a>
             <?php endif; ?>
@@ -257,17 +257,18 @@ function urlPagina($pagina) {
 
             <!-- Reporte PDF — solo si tiene permiso -->
             <?php if ($puede_reporte): ?>
-            <div class="dropdown flex-shrink-0">
-                <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown"><i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte</button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Normal</a></li>
-                    <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_general.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Resumen General</a></li>
-                    <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_proveedor.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Por Proveedor</a></li>
-                    <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_marca.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Por Marca</a></li>
-                    <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_critico.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Inventario Critico</a></li>
-                    <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_edad.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Edad Inventario</a></li>
-                </ul>
-             </div>
+            <a href="/optometria-inventario/public/generar_reporte.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>"
+               target="_blank" class="btn btn-success flex-shrink-0">
+                <i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte
+            </a>
+            <?php endif; ?>
+
+            <!-- Agregar — solo si tiene permiso agregar -->
+            <?php if ($puede_agregar): ?>
+            <a href="/optometria-inventario/public/index.php?view=agregar_armazon"
+               class="btn btn-success flex-shrink-0">
+                <i class="bi bi-plus-lg"></i>
+            </a>
             <?php endif; ?>
         </div>
     </div>

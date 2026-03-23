@@ -243,12 +243,12 @@ function urlPagMat($pag) {
             <!-- Ver todos -->
             <?php if (!$ver_todos_mat && !$hay_filtro): ?>
                 <a href="?view=Inventario_materiales&tab=<?= $tab ?>&ver_todos=1"
-                   class="btn btn-outline-primary flex-shrink-0">
+                   class="btn btn-outline-secondary flex-shrink-0">
                     <i class="bi bi-list-ul me-1"></i>Ver todos
                 </a>
             <?php elseif ($ver_todos_mat): ?>
                 <a href="?view=Inventario_materiales&tab=<?= $tab ?>"
-                   class="btn btn-primary flex-shrink-0">
+                   class="btn btn-outline-secondary flex-shrink-0">
                     <i class="bi bi-x-lg me-1"></i>Ocultar lista
                 </a>
             <?php endif; ?>

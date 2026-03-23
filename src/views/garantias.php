@@ -285,19 +285,20 @@ endforeach; ?>
             <?php if ($hay_filtro_g || $ver_todos_g): ?>
                 <a href="/optometria-inventario/public/index.php?view=garantias" class="btn btn-outline-secondary btn-sm">Limpiar</a>
             <?php endif; ?>
-        </div>
-        <!-- Ver todos -->
-        <div class="mt-2">
+            <!-- Ver todos -->
+        
             <?php if (!$ver_todos_g && !$hay_filtro_g): ?>
-                <a href="?view=garantias&ver_todos=1" class="btn btn-outline-primary btn-sm">
+                <a href="?view=garantias&ver_todos=1" class="btn btn-outline-secondary flex-shrink-0">
                     <i class="bi bi-list-ul me-1"></i>Ver todos los folios
                 </a>
             <?php elseif ($ver_todos_g): ?>
-                <a href="?view=garantias" class="btn btn-primary btn-sm">
+                <a href="?view=garantias" class="btn btn-success flex-shrink-0">
                     <i class="bi bi-x-lg me-1"></i>Ocultar lista
                 </a>
             <?php endif; ?>
         </div>
+        
+        
     </form>
 
     <!-- TABLA DE FOLIOS -->
