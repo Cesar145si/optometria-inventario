@@ -257,10 +257,17 @@ function urlPagina($pagina) {
 
             <!-- Reporte PDF — solo si tiene permiso -->
             <?php if ($puede_reporte): ?>
-            <a href="/optometria-inventario/public/generar_reporte.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>"
-               target="_blank" class="btn btn-success flex-shrink-0">
-                <i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte
-            </a>
+            <div class="dropdown flex-shrink-0">
+                <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown"><i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte</button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Normal</a></li>
+                    <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_general.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Resumen General</a></li>
+                    <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_proveedor.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Por Proveedor</a></li>
+                    <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_marca.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Por Marca</a></li>
+                    <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_critico.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Inventario Critico</a></li>
+                    <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_edad.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Edad Inventario</a></li>
+                </ul>
+            </div>
             <?php endif; ?>
 
             <!-- Agregar — solo si tiene permiso agregar -->
@@ -391,38 +398,132 @@ function urlPagina($pagina) {
         </div>
 
         <!-- PAGINACIÓN -->
-        <div class="card-footer bg-white border-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <small class="text-muted">
-                <?php if ($hay_filtro || $ver_todos): ?>
-                    Mostrando <?= count($armazones) ?> de <?= $total_registros ?> registros
-                    <?php if ($ver_todos): ?>(todos, ordenados por más reciente)<?php endif; ?>
-                <?php else: ?>
-                    Ingresa un criterio de búsqueda o haz clic en "Ver todos"
-                <?php endif; ?>
-            </small>
-            <?php if ($total_paginas > 1): ?>
-            <nav>
-                <ul class="pagination pagination-sm mb-0">
-                    <li class="page-item <?= $pagina <= 1 ? 'disabled' : '' ?>">
-                        <a class="page-link" href="<?= urlPagina($pagina - 1) ?>">Anterior</a>
-                    </li>
-                    <?php
-                    // Mostrar máximo 7 páginas alrededor de la actual
-                    $inicio = max(1, $pagina - 3);
-                    $fin    = min($total_paginas, $pagina + 3);
-                    if ($inicio > 1): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif;
-                    for ($i = $inicio; $i <= $fin; $i++): ?>
-                        <li class="page-item <?= $i === $pagina ? 'active' : '' ?>">
-                            <a class="page-link" href="<?= urlPagina($i) ?>"><?= $i ?></a>
+        <div class="card-footer bg-white border-0 pt-3 pb-3 px-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+                <!-- Contador de registros -->
+                <div class="d-flex align-items-center gap-2">
+                    <?php if ($hay_filtro || $ver_todos): ?>
+                        <span class="badge rounded-pill px-3 py-2 fw-semibold"
+                              style="background:#d1e7dd; color:#0a3622; font-size:.8rem;">
+                            <i class="bi bi-list-check me-1"></i>
+                            <?= count($armazones) ?> de <?= $total_registros ?> registros
+                        </span>
+                        <?php if ($total_paginas > 1): ?>
+                        <span class="text-muted" style="font-size:.8rem;">
+                            Página <?= $pagina ?> de <?= $total_paginas ?>
+                        </span>
+                        <?php endif; ?>
+                        <?php if ($ver_todos): ?>
+                            <span class="badge rounded-pill px-2 py-1 fw-normal"
+                                  style="background:#e2e3e5; color:#2b2d2f; font-size:.75rem;">
+                                <i class="bi bi-sort-down me-1"></i>Más recientes primero
+                            </span>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <span class="text-muted" style="font-size:.85rem;">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Ingresa un criterio de búsqueda o haz clic en "Ver todos"
+                        </span>
+                    <?php endif; ?>
+                </div>
+
+                <!-- Controles de paginación -->
+                <?php if ($total_paginas > 1): ?>
+                <nav aria-label="Paginación de armazones">
+                    <ul class="pagination mb-0" style="gap:4px;">
+
+                        <!-- Primera página -->
+                        <li class="page-item <?= $pagina <= 1 ? 'disabled' : '' ?>">
+                            <a class="page-link border-0 rounded-2 px-2"
+                               href="<?= urlPagina(1) ?>"
+                               title="Primera página"
+                               style="color:#0a3622; background:<?= $pagina <= 1 ? '#f8f9fa' : '#fff' ?>; transition:background .15s;">
+                                <i class="bi bi-chevron-double-left"></i>
+                            </a>
                         </li>
-                    <?php endfor;
-                    if ($fin < $total_paginas): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif; ?>
-                    <li class="page-item <?= $pagina >= $total_paginas ? 'disabled' : '' ?>">
-                        <a class="page-link" href="<?= urlPagina($pagina + 1) ?>">Siguiente</a>
-                    </li>
-                </ul>
-            </nav>
-            <?php endif; ?>
+
+                        <!-- Anterior -->
+                        <li class="page-item <?= $pagina <= 1 ? 'disabled' : '' ?>">
+                            <a class="page-link border-0 rounded-2 px-2"
+                               href="<?= urlPagina($pagina - 1) ?>"
+                               title="Página anterior"
+                               style="color:#0a3622; background:<?= $pagina <= 1 ? '#f8f9fa' : '#fff' ?>; transition:background .15s;">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        </li>
+
+                        <?php
+                        $inicio = max(1, $pagina - 2);
+                        $fin    = min($total_paginas, $pagina + 2);
+
+                        // Elipsis al inicio
+                        if ($inicio > 1): ?>
+                            <li class="page-item">
+                                <a class="page-link border-0 rounded-2 px-3"
+                                   href="<?= urlPagina(1) ?>"
+                                   style="color:#0a3622; background:#fff;">1</a>
+                            </li>
+                            <?php if ($inicio > 2): ?>
+                            <li class="page-item disabled">
+                                <span class="page-link border-0 bg-transparent text-muted px-2">…</span>
+                            </li>
+                            <?php endif;
+                        endif;
+
+                        // Páginas centrales
+                        for ($i = $inicio; $i <= $fin; $i++): ?>
+                            <li class="page-item">
+                                <a class="page-link border-0 rounded-2 px-3 fw-semibold"
+                                   href="<?= urlPagina($i) ?>"
+                                   style="<?= $i === $pagina
+                                       ? 'background:#198754; color:#fff; box-shadow:0 2px 6px rgba(25,135,84,.35);'
+                                       : 'background:#fff; color:#0a3622;' ?>
+                                       transition:all .15s;">
+                                    <?= $i ?>
+                                </a>
+                            </li>
+                        <?php endfor;
+
+                        // Elipsis al final
+                        if ($fin < $total_paginas):
+                            if ($fin < $total_paginas - 1): ?>
+                            <li class="page-item disabled">
+                                <span class="page-link border-0 bg-transparent text-muted px-2">…</span>
+                            </li>
+                            <?php endif; ?>
+                            <li class="page-item">
+                                <a class="page-link border-0 rounded-2 px-3"
+                                   href="<?= urlPagina($total_paginas) ?>"
+                                   style="color:#0a3622; background:#fff;"><?= $total_paginas ?></a>
+                            </li>
+                        <?php endif; ?>
+
+                        <!-- Siguiente -->
+                        <li class="page-item <?= $pagina >= $total_paginas ? 'disabled' : '' ?>">
+                            <a class="page-link border-0 rounded-2 px-2"
+                               href="<?= urlPagina($pagina + 1) ?>"
+                               title="Página siguiente"
+                               style="color:#0a3622; background:<?= $pagina >= $total_paginas ? '#f8f9fa' : '#fff' ?>; transition:background .15s;">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+
+                        <!-- Última página -->
+                        <li class="page-item <?= $pagina >= $total_paginas ? 'disabled' : '' ?>">
+                            <a class="page-link border-0 rounded-2 px-2"
+                               href="<?= urlPagina($total_paginas) ?>"
+                               title="Última página"
+                               style="color:#0a3622; background:<?= $pagina >= $total_paginas ? '#f8f9fa' : '#fff' ?>; transition:background .15s;">
+                                <i class="bi bi-chevron-double-right"></i>
+                            </a>
+                        </li>
+
+                    </ul>
+                </nav>
+                <?php endif; ?>
+
+            </div>
         </div>
     </div>
 
