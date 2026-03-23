@@ -262,7 +262,7 @@ function urlPagMat($pag) {
             </a>
             <button class="btn btn-success flex-shrink-0" id="btnAbrirAgregar">
                 <i class="bi bi-plus-lg"></i>
-                <span id="lblBtnAgregar"><?= $tab==='equipos' ? 'Agregar equipo' : 'Agregar item' ?></span>
+                <span id="lblBtnAgregar"><?= $tab==='equipos' ? 'Agregar equipo' : 'Agregar equipo' ?></span>
             </button>
         </div>
     </div>
@@ -665,7 +665,7 @@ function toggleDetalle(id, fila) {
             </div>
           </div>
           <div class="col-12">
-            <label class="form-label">Foto del item</label>
+            <label class="form-label">Foto del equipo</label>
             <div class="border rounded p-3 text-center position-relative" style="cursor:pointer;min-height:100px;">
                 <input type="file" id="inmoFoto" accept="image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
                 <img id="inmoFotoPreview" src="" alt="Preview" style="max-height:120px;display:none;margin:auto;">
