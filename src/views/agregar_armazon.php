@@ -197,24 +197,15 @@ $ok    = isset($_GET['ok']);
                     <div class="col-sm-4">
                         <label class="form-label fw-semibold">Estado inicial</label>
                         <select name="estado" class="form-select">
-                            <option value="disponible" <?= ($_POST['estado'] ?? 'disponible') === 'disponible' ? 'selected' : '' ?>>Disponible</option>
-                            <option value="donado"     <?= ($_POST['estado'] ?? '') === 'donado'     ? 'selected' : '' ?>>Donado</option>
-                            <option value="dañado"     <?= ($_POST['estado'] ?? '') === 'dañado'     ? 'selected' : '' ?>>Dañado</option>
-                            <option value="baja"       <?= ($_POST['estado'] ?? '') === 'baja'       ? 'selected' : '' ?>>Baja</option>
+                            <option value="disponible"  <?= ($_POST['estado'] ?? 'disponible') === 'disponible'  ? 'selected' : '' ?>>Disponible</option>
+                            <option value="en_garantia" <?= ($_POST['estado'] ?? '') === 'en_garantia' ? 'selected' : '' ?>>En garantía</option>
+                            <option value="donado"      <?= ($_POST['estado'] ?? '') === 'donado'      ? 'selected' : '' ?>>Donado</option>
+                            <option value="dañado"      <?= ($_POST['estado'] ?? '') === 'dañado'      ? 'selected' : '' ?>>Dañado</option>
+                            <option value="baja"        <?= ($_POST['estado'] ?? '') === 'baja'        ? 'selected' : '' ?>>Baja</option>
                         </select>
                     </div>
 
-                    <!-- Garantía -->
-                    <div class="col-sm-4 d-flex align-items-end pb-2">
-                        <div class="form-check">
-                            <input type="checkbox" name="garantia" id="garantiaBox"
-                                   class="form-check-input"
-                                   <?= isset($_POST['garantia']) ? 'checked' : '' ?>>
-                            <label class="form-check-label fw-semibold" for="garantiaBox">
-                                Tiene garantía
-                            </label>
-                        </div>
-                    </div>
+
 
                 </div><!-- /row -->
 

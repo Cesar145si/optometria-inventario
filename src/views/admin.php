@@ -12,6 +12,12 @@ if (!isset($_SESSION['usuario_id'])) {
     header('Location: /optometria-inventario/public/index.php?view=login');
     exit;
 }
+// Panel de administración: exclusivo para rol admin (rol_id = 1)
+if ((int)($_SESSION['rol'] ?? 0) !== 1) {
+    http_response_code(403);
+    require_once __DIR__ . '/errores/403.php';
+    exit;
+}
 
 require_once __DIR__ . '/../../config/database.php';
 
@@ -66,13 +72,19 @@ $usuarios = $stmtUsuarios->fetchAll();
 
     <div class="page-title-row">
         <div>
-            <h2 class="page-title">Gestión de Usuarios</h2>
+            <h2 class="page-title"><i class="bi bi-person-circle me-2"></i>Gestión de Usuarios</h2>
             <p class="page-subtitle">Crea, activa/desactiva y elimina usuarios del sistema</p>
         </div>
-        <a href="/optometria-inventario/public/index.php?view=catalogs"
-           class="btn btn-outline-success btn-sm">
-            <i class=""></i> Proveedores y Marcas
-        </a>
+        <div class="d-flex gap-2 align-items-center">
+            <a href="/optometria-inventario/public/index.php?view=catalogs"
+               class="btn btn-outline-success btn-sm">
+                <i class="bi bi-tags"></i> Proveedores y Marcas
+            </a>
+            <a href="/optometria-inventario/public/generar_reporte_proveedores.php"
+               target="_blank" class="btn btn-outline-secondary btn-sm" title="Reporte de proveedores">
+                <i class="bi bi-file-earmark-bar-graph"></i> Reporte Proveedores
+            </a>
+        </div>
     </div>
 
     <div class="row g-4">
@@ -85,19 +97,27 @@ $usuarios = $stmtUsuarios->fetchAll();
 
                     <div class="mb-3">
                         <label class="form-label">Nombre <span class="req">*</span></label>
-                        <input type="text" id="inputNombre" class="form-control custom-input">
+                        <input type="text" id="inputNombre" class="form-control custom-input"
+                               oninput="soloLetras(this, 'errNombre')" maxlength="30">
+                        <small class="text-danger d-none" id="errNombre">Solo letras y espacios (3–30 caracteres)</small>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Apellido Paterno <span class="req">*</span></label>
-                        <input type="text" id="inputApaterno" class="form-control custom-input">
+                        <input type="text" id="inputApaterno" class="form-control custom-input"
+                               oninput="soloLetras(this, 'errApaterno')" maxlength="30">
+                        <small class="text-danger d-none" id="errApaterno">Solo letras y espacios (3–30 caracteres)</small>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Apellido Materno</label>
-                        <input type="text" id="inputAmaterno" class="form-control custom-input">
+                        <input type="text" id="inputAmaterno" class="form-control custom-input"
+                               oninput="soloLetras(this, 'errAmaterno')" maxlength="30">
+                        <small class="text-danger d-none" id="errAmaterno">Solo letras y espacios (opcional, 3–30 si se llena)</small>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Usuario (alias) <span class="req">*</span></label>
-                        <input type="text" id="inputAlias" class="form-control custom-input">
+                        <input type="text" id="inputAlias" class="form-control custom-input"
+                               oninput="validarAlias(this)" maxlength="20">
+                        <small class="text-danger d-none" id="errAlias">Solo letras, números y guion bajo (3–20 caracteres, sin espacios)</small>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Contraseña <span class="req">*</span></label>
@@ -107,7 +127,8 @@ $usuarios = $stmtUsuarios->fetchAll();
                                 <i class="bi bi-eye" id="iconoOjo"></i>
                             </button>
                         </div>
-                        <small class="text-muted">Mínimo 8 caracteres</small>
+                        <small class="text-muted">Mínimo 8 caracteres, máximo 16</small>
+                        <small class="text-danger d-none" id="errPass">La contraseña debe tener entre 8 y 16 caracteres, al menos una letra y un número</small>
                     </div>
 
                     <hr class="divider">
@@ -116,11 +137,25 @@ $usuarios = $stmtUsuarios->fetchAll();
                     <div class="permisos-grid" id="permisosGrid">
                         <?php
                         $grupos = [
-                            'Armazones'  => ['Ver armazones','Editar armazones','Gestionar inventario armazones'],
-                            'Inventario' => ['Ver inventario','Editar inventario','Gestionar inmobiliario'],
-                            'Reportes'   => ['Ver reportes','Generar reportes'],
-                            'Usuarios'   => ['Gestionar usuarios'],
-                            'Garantías'  => ['Gestionar garantias'],
+                            'Inventario Armazones' => [
+                                'Ver armazones',             // Buscar y filtrar — sin editar ni agregar
+                                'Generar reporte armazones', // Botón generar reporte PDF en armazones
+                                'Agregar armazones',         // Solo puede agregar armazones nuevos
+                                'Editar armazones',          // Buscar, filtrar y editar cada armazón
+                            ],
+                            'Equipos e Inmobiliario' => [
+                                'Ver equipos',               // Buscar y filtrar — sin editar ni agregar
+                                'Generar reporte equipos',   // Botón generar reporte PDF en equipos
+                                'Agregar equipos',           // Solo puede agregar equipos/inmobiliario
+                                'Editar equipos',            // Buscar, filtrar y editar cada equipo
+                            ],
+                            'Garantías' => [
+                                'Ver garantias',             // Buscar y filtrar garantías — sin editar
+                                'Agregar garantias',         // Crear nuevos folios de garantía
+                                'Editar garantias',          // Editar, eliminar y cambiar estado de folios
+                            ],
+                            // 'Gestionar usuarios' eliminado — el panel admin
+                            // solo es accesible por el rol admin, nunca por invitados.
                         ];
                         $permisosIdx = array_column($permisosDisponibles, 'id', 'descripcion');
 
@@ -209,11 +244,14 @@ $usuarios = $stmtUsuarios->fetchAll();
                                     </td>
                                     <td>
                                         <div class="action-btns d-flex gap-1">
+                                            <?php if ($esAdmin): ?>
+                                                <span class="badge bg-success px-2 py-1" title="El administrador no puede modificarse desde aquí"
+                                                      style="font-size:.75rem;">Protegido</span>
+                                            <?php else: ?>
                                             <button class="btn-accion" title="<?= $u['activo'] ? 'Desactivar' : 'Activar' ?>"
                                                 onclick="toggleUsuario(this, <?= $u['id'] ?>, <?= $u['activo'] ?>)">
                                                 <?= $u['activo'] ? '🚫' : '✅' ?>
                                             </button>
-                                            <?php if (!$esAdmin): ?>
                                             <button class="btn-accion eliminar" title="Eliminar usuario"
                                                 onclick="eliminarUsuario(this, <?= $u['id'] ?>, '<?= htmlspecialchars(addslashes($nombre_completo)) ?>')">
                                                 🗑️
@@ -257,6 +295,46 @@ function togglePass() {
     }
 }
 
+// ── Validaciones de formulario ──────────────────────────────
+
+// Permite solo letras (incluyendo tildes y ñ) y espacios.
+// Bloquea la escritura de números y caracteres inválidos en tiempo real.
+function soloLetras(input, errId) {
+    // Eliminar cualquier caracter que no sea letra o espacio mientras escribe
+    input.value = input.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/g, '');
+    const val = input.value.trim();
+    const err = document.getElementById(errId);
+    if (val.length > 0 && (val.length < 3 || val.length > 30)) {
+        input.classList.add('is-invalid');
+        err.classList.remove('d-none');
+    } else {
+        input.classList.remove('is-invalid');
+        err.classList.add('d-none');
+    }
+}
+
+function validarAlias(input) {
+    // Eliminar caracteres no permitidos en tiempo real
+    input.value = input.value.replace(/[^a-zA-Z0-9_]/g, '');
+    const err = document.getElementById('errAlias');
+    if (input.value.length > 0 && (input.value.length < 3 || input.value.length > 20)) {
+        input.classList.add('is-invalid');
+        err.classList.remove('d-none');
+    } else {
+        input.classList.remove('is-invalid');
+        err.classList.add('d-none');
+    }
+}
+
+function validarCampoLetras(val, min, max) {
+    return /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(val) && val.length >= min && val.length <= max;
+}
+
+function marcarError(inputId, errId) {
+    document.getElementById(inputId).classList.add('is-invalid');
+    document.getElementById(errId).classList.remove('d-none');
+}
+
 async function guardarUsuario() {
     const nombre   = document.getElementById('inputNombre').value.trim();
     const apaterno = document.getElementById('inputApaterno').value.trim();
@@ -265,8 +343,31 @@ async function guardarUsuario() {
     const password = document.getElementById('passInput').value;
     const adv      = document.getElementById('advertenciaPermisos');
 
+    // Validar nombre
+    if (!validarCampoLetras(nombre, 3, 30)) {
+        marcarError('inputNombre', 'errNombre'); showToast('❌ El nombre solo acepta letras (3–30 caracteres)'); return;
+    }
+    // Validar apellido paterno
+    if (!validarCampoLetras(apaterno, 3, 30)) {
+        marcarError('inputApaterno', 'errApaterno'); showToast('❌ El apellido paterno solo acepta letras (3–30 caracteres)'); return;
+    }
+    // Apellido materno es opcional pero si se llena debe ser válido
+    if (amaterno && !validarCampoLetras(amaterno, 3, 30)) {
+        marcarError('inputAmaterno', 'errAmaterno'); showToast('❌ El apellido materno solo acepta letras (3–30 si se llena)'); return;
+    }
+    // Validar alias
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(alias)) {
+        marcarError('inputAlias', 'errAlias'); showToast('❌ El usuario solo acepta letras, números y _ (3–20 caracteres)'); return;
+    }
+    // Validar contraseña
+    if (!/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,16}$/.test(password)) {
+        document.getElementById('passInput').classList.add('is-invalid');
+        document.getElementById('errPass').classList.remove('d-none');
+        showToast('❌ La contraseña debe tener 8–16 caracteres, al menos una letra y un número'); return;
+    }
+    document.getElementById('passInput').classList.remove('is-invalid');
+    document.getElementById('errPass').classList.add('d-none');
     if (!nombre || !apaterno || !alias || !password) { showToast('Completa todos los campos obligatorios'); return; }
-    if (password.length < 8) { showToast('La contraseña debe tener al menos 8 caracteres'); return; }
 
     const checks = document.querySelectorAll('.perm-cb:checked');
     if (checks.length === 0) { adv.classList.remove('d-none'); return; }
@@ -354,7 +455,14 @@ function actualizarConteo() {
     document.getElementById('userCount').textContent = document.querySelectorAll('#userTableBody tr').length;
 }
 function limpiarFormulario() {
-    ['inputNombre','inputApaterno','inputAmaterno','inputAlias','passInput'].forEach(id => { document.getElementById(id).value = ''; });
+    ['inputNombre','inputApaterno','inputAmaterno','inputAlias','passInput'].forEach(id => {
+        const el = document.getElementById(id);
+        el.value = '';
+        el.classList.remove('is-invalid');
+    });
+    ['errNombre','errApaterno','errAmaterno','errAlias','errPass'].forEach(id => {
+        document.getElementById(id).classList.add('d-none');
+    });
     document.querySelectorAll('.perm-cb').forEach(cb => { cb.checked = false; });
     document.getElementById('advertenciaPermisos').classList.add('d-none');
 }

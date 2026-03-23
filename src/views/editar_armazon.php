@@ -34,7 +34,7 @@ $proveedores = $pdo->query('SELECT id, nombre FROM proveedores ORDER BY nombre')
 $error = !empty($_GET['error']) ? htmlspecialchars($_GET['error']) : '';
 
 // Estados posibles
-$estados = ['disponible', 'dañado', 'en_garantia', 'baja', 'donado', 'inventario_muerto'];
+$estados = ['disponible', 'en_garantia', 'dañado', 'baja', 'donado', 'inventario_muerto'];
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -61,7 +61,7 @@ $estados = ['disponible', 'dañado', 'en_garantia', 'baja', 'donado', 'inventari
     </button>
     <nav class="mobile-menu" id="mobileMenu">
         <ul>
-            <li><a href="/optometria-inventario/public/index.php?view=inventario" class="active">Inventario de Armazones</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=inventario">Inventario de Armazones</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario de Equipos</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=garantias">Garantías</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=admin">Usuarios</a></li>
@@ -152,9 +152,15 @@ $estados = ['disponible', 'dañado', 'en_garantia', 'baja', 'donado', 'inventari
                     </div>
 
                     <div class="col-sm-4">
-                        <label class="form-label fw-semibold">Cantidad <span class="text-danger">*</span></label>
-                        <input type="number" name="stock" class="form-control" min="0" max="9999" required
-                               value="<?= (int)$arm['cantidad_stock'] ?>">
+                        <label class="form-label fw-semibold">Stock actual</label>
+                        <input type="number" name="stock" class="form-control"
+                               value="<?= (int)$arm['cantidad_stock'] ?>" readonly
+                               style="background:#f8f9fa; cursor:not-allowed;"
+                               title="El stock se gestiona agregando nuevas unidades desde 'Agregar Armazón'">
+                        <div class="form-text text-muted">
+                            Para agregar más unidades usa
+                            <a href="/optometria-inventario/public/index.php?view=agregar_armazon">Agregar Armazón</a>.
+                        </div>
                     </div>
 
                     <div class="col-sm-4">
@@ -169,8 +175,8 @@ $estados = ['disponible', 'dañado', 'en_garantia', 'baja', 'donado', 'inventari
                             <?php
                             $etiquetasEstado = [
                                 'disponible'       => 'Disponible',
-                                'dañado'           => 'Dañado',
                                 'en_garantia'      => 'En garantía',
+                                'dañado'           => 'Dañado',
                                 'baja'             => 'Baja',
                                 'donado'           => 'Donado',
                                 'inventario_muerto'=> 'Inventario muerto',
@@ -183,14 +189,28 @@ $estados = ['disponible', 'dañado', 'en_garantia', 'baja', 'donado', 'inventari
                         </select>
                     </div>
 
-                    <div class="col-12 d-flex align-items-center">
-                        <div class="form-check">
-                            <input type="checkbox" name="garantia" id="garantiaBox"
-                                   class="form-check-input"
-                                   <?= $arm['tiene_garantia'] ? 'checked' : '' ?>>
-                            <label class="form-check-label fw-semibold" for="garantiaBox">
-                                Tiene garantía
-                            </label>
+
+
+                    <!-- Campos de donación: solo visibles cuando estado = donado -->
+                    <div class="col-12" id="camposDonacion"
+                         style="<?= ($arm['estado'] ?? '') === 'donado' ? '' : 'display:none;' ?>">
+                        <hr class="my-2">
+                        <p class="fw-semibold mb-2 text-purple" style="color:#6f42c1;">
+                            <i class="bi bi-heart me-1"></i>Información de donación
+                        </p>
+                        <div class="row g-3">
+                            <div class="col-sm-8">
+                                <label class="form-label fw-semibold">Donado a</label>
+                                <input type="text" name="donado_a" class="form-control"
+                                       placeholder="Nombre de la persona o institución"
+                                       maxlength="150"
+                                       value="<?= htmlspecialchars($arm['donado_a'] ?? '') ?>">
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="form-label fw-semibold">Fecha de donación</label>
+                                <input type="date" name="fecha_donacion" class="form-control"
+                                       value="<?= htmlspecialchars($arm['fecha_donacion'] ?? '') ?>">
+                            </div>
                         </div>
                     </div>
 
@@ -211,6 +231,12 @@ $estados = ['disponible', 'dañado', 'en_garantia', 'baja', 'donado', 'inventari
 
 <script src="/optometria-inventario/public/assets/js/bootstrap.bundle.min.js"></script>
 <script>
+// Mostrar/ocultar campos de donación según estado seleccionado
+document.querySelector('[name="estado"]').addEventListener('change', function() {
+    const campos = document.getElementById('camposDonacion');
+    campos.style.display = this.value === 'donado' ? '' : 'none';
+});
+
 const toggle = document.getElementById('menuToggle');
 const menu   = document.getElementById('mobileMenu');
 toggle.addEventListener('click', e => {

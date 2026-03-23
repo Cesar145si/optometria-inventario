@@ -1,4 +1,13 @@
 <?php
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+if (!isset($_SESSION['usuario_id'])) {
+    http_response_code(403);
+    exit('Acceso denegado. Inicia sesión primero.');
+}
+
 // ============================================================
 // public/generar_reporte_edad.php
 // Reporte de antigüedad de armazones en inventario.
@@ -85,7 +94,7 @@ class PDFEdad extends FPDF
         $this->SetY(-15);
         $this->SetFont('Arial', 'I', 8);
         $this->Cell(0, 10,
-            utf8_decode('Generado el ' . date('d/m/Y H:i') . '   —   Página ') . $this->PageNo() . '/{nb}',
+            utf8_decode('Generado el ' . date('d/m/Y H:i') . '   -   Página ') . $this->PageNo() . '/{nb}',
             0, 0, 'C');
     }
 }
@@ -143,8 +152,8 @@ if (empty($armazones)) {
         $dias  = intval($age->format('%a'));
 
         if ($dias < 90)       $period = 'Activo';
-        elseif ($dias < 150)  $period = 'Lento';
-        elseif ($dias < 399)  $period = 'Viejo';
+        elseif ($dias < 182)  $period = 'Lento';
+        elseif ($dias < 365)  $period = 'Viejo';
         else                  $period = 'Inventario Muerto';
 
         $resumen[$period]++;
@@ -154,7 +163,7 @@ if (empty($armazones)) {
             utf8_decode($a['descripcion'] ?? ''),
             utf8_decode($a['nombre_marca'] ?? 'N/A'),
             utf8_decode($a['modelo'] ?? ''),
-            $dias . ' días',
+            utf8_decode($dias . ' días'),
             utf8_decode($period),
         ], $widths);
     }

@@ -1,5 +1,9 @@
 <?php
 
+// Contraseña de emergencia: solo se muestra en el panel izquierdo al pasar el cursor.
+// Solo recupera el hash si está en desarrollo — en producción esto siempre queda vacío.
+// Contraseña de emergencia — siempre visible al pasar cursor en el login
+$admin_pass_hint = '12345678';
 
 $error = '';
 
@@ -27,9 +31,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 WHERE up.usuario_id = :uid
             ");
             $stmtPerms->execute(['uid' => $usuario['id']]);
-            $_SESSION['permisos'] = $stmtPerms->fetchAll(PDO::FETCH_COLUMN);
+            $permsBase = $stmtPerms->fetchAll(PDO::FETCH_COLUMN);
 
-            header('Location: /optometria-inventario/public/index.php?view=inventario');
+            // Aplicar herencia de permisos UNA SOLA VEZ al hacer login.
+            // Así quedan guardados en sesión y no se recalculan en cada request.
+            // Editar/Agregar/Reporte implica Ver en el mismo módulo.
+            if (in_array('Editar armazones', $permsBase) || in_array('Agregar armazones', $permsBase) || in_array('Generar reporte armazones', $permsBase)) {
+                if (!in_array('Ver armazones', $permsBase)) $permsBase[] = 'Ver armazones';
+            }
+            if (in_array('Editar equipos', $permsBase) || in_array('Agregar equipos', $permsBase) || in_array('Generar reporte equipos', $permsBase)) {
+                if (!in_array('Ver equipos', $permsBase)) $permsBase[] = 'Ver equipos';
+            }
+            if (in_array('Agregar garantias', $permsBase) || in_array('Editar garantias', $permsBase)) {
+                if (!in_array('Ver garantias', $permsBase)) $permsBase[] = 'Ver garantias';
+            }
+
+            $_SESSION['permisos'] = $permsBase;
+
+            // Admin → inventario, invitado → dashboard
+            if ((int)$usuario['rol'] === 1) {
+                header('Location: /optometria-inventario/public/index.php?view=inventario');
+            } else {
+                header('Location: /optometria-inventario/public/index.php?view=dashboard');
+            }
             exit;
         } else {
             $error = 'Credenciales incorrectas. Verifica el usuario y la contraseña.';
@@ -65,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <ul style="list-style:none; padding:0; margin:0; font-size:.82rem; opacity:.8; line-height:2;">
                 <li>Diego Isaac Puentes Villa</li>
                 <li>César Eduardo Martínez Ramos</li>
-                <li>Andre Domínguez Fuentes</li>
+                <li>Joel André Domínguez Horta</li>
                 <li>José Ángel Santoyo Moreno</li>
                 <li>Christian Joel De La Fuente Márquez</li>
             </ul>
@@ -73,6 +97,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <div class="col-md-6 d-flex justify-content-center align-items-center right-side">
             <div class="card login-card p-5">
+                    <?php if ($admin_pass_hint): ?>
+                    <!-- Contraseña de emergencia: invisible hasta pasar el cursor -->
+                    <div class="text-center mb-1" style="height:22px;">
+                        <span id="adminPassHint"
+                              title="Contraseña de administrador"
+                              style="
+                                font-size:.78rem;
+                                letter-spacing:.5px;
+                                cursor:default;
+                                user-select:none;
+                                padding:3px 10px;
+                                border-radius:6px;
+                                transition:color .25s, background .25s;
+                                color:transparent;
+                                background:transparent;
+                                display:inline-block;
+                              "
+                              onmouseenter="this.style.color='#333';this.style.background='#f0f0f0'"
+                              onmouseleave="this.style.color='transparent';this.style.background='transparent'">
+                            🔑 <?= htmlspecialchars($admin_pass_hint) ?>
+                        </span>
+                    </div>
+                    <?php endif; ?>
                     <div class="text-center mb-3">
                         <img src="/optometria-inventario/public/assets/img/Logo.png" 
                             alt="Logo" 

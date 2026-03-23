@@ -29,8 +29,17 @@ if (!isset($_SESSION['usuario_id'])) {
 // ── 2. CONEXIÓN A BASE DE DATOS ─────────────────────────────────────────────
 require_once __DIR__ . '/../../config/database.php';
 
-// ── 3. CONSULTAR FOLIOS DE GARANTÍA ─────────────────────────────────────────
-// LEFT JOIN con armazones, marcas_armazon y proveedores para nombres legibles.
+// ── Permisos granulares ──────────────────────────────────────
+$es_admin_g    = isset($_SESSION['rol']) && (int)$_SESSION['rol'] === 1;
+$pg            = $_SESSION['permisos'] ?? [];
+$puede_agregar_g = $es_admin_g || in_array('Agregar garantias', $pg);
+$puede_editar_g  = $es_admin_g || in_array('Editar garantias',  $pg);
+$ver_todos_g     = isset($_GET['ver_todos']) && $_GET['ver_todos'] == '1';
+$hay_filtro_g    = !empty($_GET['buscar']) || !empty($_GET['proveedor']) || !empty($_GET['estado']);
+
+// ── 3. CONSULTAR FOLIOS DE GARANTÍA ─────────────────────────
+$garantias = [];
+if ($hay_filtro_g || $ver_todos_g) {
 try {
     $query = "
         SELECT
@@ -54,8 +63,6 @@ try {
         WHERE 1=1
     ";
     $params = [];
-
-    // ── 3a. FILTRO DE BÚSQUEDA ──────────────────────────────────────────────
     if (!empty($_GET['buscar'])) {
         $busqueda = '%' . $_GET['buscar'] . '%';
         $query .= " AND (fg.folio LIKE :b1 OR a.modelo LIKE :b2 OR fg.motivo LIKE :b3 OR p.nombre LIKE :b4)";
@@ -64,30 +71,24 @@ try {
         $params['b3'] = $busqueda;
         $params['b4'] = $busqueda;
     }
-
-    // ── 3b. FILTRO POR PROVEEDOR ────────────────────────────────────────────
     if (!empty($_GET['proveedor'])) {
         $query .= " AND fg.proveedor_id = :prov";
         $params['prov'] = intval($_GET['proveedor']);
     }
-
-    // ── 3c. FILTRO POR ESTADO ───────────────────────────────────────────────
     $estados_validos_filtro = ['abierto', 'enviado_proveedor', 'resuelto', 'rechazado'];
     if (!empty($_GET['estado']) && in_array($_GET['estado'], $estados_validos_filtro)) {
         $query .= " AND fg.estado = :estado_filtro";
         $params['estado_filtro'] = $_GET['estado'];
     }
-
     $query .= " ORDER BY fg.fecha_apertura DESC, fg.id DESC";
-
     $stmt = $pdo->prepare($query);
     $stmt->execute($params);
     $garantias = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
 }
 catch (PDOException $e) {
     $garantias = [];
 }
+} // fin if hay_filtro_g || ver_todos_g
 
 // ── 4. CALCULAR ESTADÍSTICAS ────────────────────────────────────────────────
 $cnt_abierto = count(array_filter($garantias, function ($g) {
@@ -171,7 +172,8 @@ function formatearFecha($fecha, $meses)
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Garantías — Armazones</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="/optometria-inventario/public/assets/css/bootstrap-icons.css">
 <link rel="stylesheet" href="/optometria-inventario/public/assets/css/materiales.css">
 <link rel="stylesheet" href="/optometria-inventario/public/assets/css/administrador.css">
 <link rel="stylesheet" href="/optometria-inventario/public/assets/css/garantias.css">
@@ -195,7 +197,7 @@ function formatearFecha($fecha, $meses)
 <!-- HEADER -->
 <header class="site-header">
     <div class="header-logo">
-        <a href="/optometria-inventario/public/index.php?view=garantias">
+        <a href="/optometria-inventario/public/index.php?view=inventario">
             <img src="/optometria-inventario/public/assets/img/Logo.png" alt="Logo Clínica" class="logo-img">
             <span class="logo-text">Clínica Optometría</span>
         </a>
@@ -220,10 +222,12 @@ function formatearFecha($fecha, $meses)
     <!-- TÍTULO + BOTÓN NUEVO FOLIO -->
     <div class="page-title-row">
         <div>
-            <h2 class="page-title">Garantías — Armazones</h2>
+            <h2 class="page-title"><i class="bi bi-shield-check me-2"></i>Garantías — Armazones</h2>
             <p class="page-subtitle">Gestiona los folios de garantía abiertos con proveedores</p>
         </div>
+        <?php if ($puede_agregar_g): ?>
         <button class="btn btn-guardar px-4" onclick="abrirModal()">＋ Nuevo Folio</button>
+        <?php endif; ?>
     </div>
 
     <!-- TARJETAS DE ESTADÍSTICAS -->
@@ -278,10 +282,21 @@ endforeach; ?>
                 <option value="rechazado"          <?php echo (($_GET['estado'] ?? '') === 'rechazado')          ? 'selected' : ''; ?>>Rechazado</option>
             </select>
             <button type="submit" class="btn btn-guardar btn-sm px-3">Buscar</button>
-            <?php if (!empty($_GET['buscar']) || !empty($_GET['proveedor']) || !empty($_GET['estado'])): ?>
+            <?php if ($hay_filtro_g || $ver_todos_g): ?>
                 <a href="/optometria-inventario/public/index.php?view=garantias" class="btn btn-outline-secondary btn-sm">Limpiar</a>
-            <?php
-endif; ?>
+            <?php endif; ?>
+        </div>
+        <!-- Ver todos -->
+        <div class="mt-2">
+            <?php if (!$ver_todos_g && !$hay_filtro_g): ?>
+                <a href="?view=garantias&ver_todos=1" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-list-ul me-1"></i>Ver todos los folios
+                </a>
+            <?php elseif ($ver_todos_g): ?>
+                <a href="?view=garantias" class="btn btn-primary btn-sm">
+                    <i class="bi bi-x-lg me-1"></i>Ocultar lista
+                </a>
+            <?php endif; ?>
         </div>
     </form>
 
@@ -308,7 +323,11 @@ endif; ?>
                     <?php if (empty($garantias)): ?>
                         <tr>
                             <td colspan="7" style="text-align:center; padding:40px; color:#999;">
-                                No se encontraron folios de garantía. Presiona "＋ Nuevo Folio" para crear uno.
+                                <?php if ($hay_filtro_g || $ver_todos_g): ?>
+                                No se encontraron folios con ese criterio.
+                            <?php else: ?>
+                                Usa el buscador, los filtros o "Ver todos los folios" para ver registros.
+                            <?php endif; ?>
                             </td>
                         </tr>
                     <?php
@@ -339,12 +358,14 @@ else: ?>
                             <td class="fecha-cell"><?php echo $fechaAp; ?></td>
                             <td class="fecha-cell"><?php echo $fechaRes; ?></td>
                             <td>
+                                <?php if ($puede_editar_g): ?>
                                 <div class="action-btns" onclick="event.stopPropagation()">
                                     <button class="btn-accion editar" title="Editar"
                                         onclick="abrirEditar(<?php echo $g['id']; ?>, <?php echo $g['armazon_id'] ?? 'null'; ?>, '<?php echo $jsMotivo; ?>', <?php echo $g['proveedor_id'] ?? 'null'; ?>, '<?php echo $g['fecha_apertura']; ?>', '<?php echo $g['fecha_resolucion'] ?? ''; ?>', '<?php echo $jsResolucion; ?>')">✏️</button>
                                     <button class="btn-accion eliminar" title="Eliminar"
                                         onclick="eliminarFolio(<?php echo $g['id']; ?>)">🗑️</button>
                                 </div>
+                                <?php endif; ?>
                             </td>
                         </tr>
                         <?php
@@ -518,9 +539,11 @@ endforeach; ?>
 
         <!-- Botones de acción -->
         <div class="detail-actions" id="detailActions">
+            <?php if ($puede_editar_g): ?>
             <button class="btn-accion-proveedor btn-full" id="btnEnviarProv" onclick="enviarAProveedor()">📦 Enviar a proveedor</button>
             <button class="btn-accion-resolver btn-full" id="btnResolver" onclick="marcarResuelto()">✅ Marcar como resuelto</button>
             <button class="btn-accion-rechazar btn-full" id="btnRechazar" onclick="marcarRechazado()">❌ Marcar como rechazado</button>
+            <?php endif; ?>
         </div>
 
     </div>

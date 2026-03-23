@@ -1,4 +1,13 @@
 <?php
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+if (!isset($_SESSION['usuario_id'])) {
+    http_response_code(403);
+    exit('Acceso denegado. Inicia sesión primero.');
+}
+
 // ============================================================
 // public/generar_reporte.php
 // Genera PDF del inventario de armazones con filtros.
@@ -26,6 +35,50 @@ class PDF extends FPDF
 {
     public $filtroTexto = '';
 
+    function Row($data, $widths) {
+        $nb = 0;
+        for ($i = 0; $i < count($data); $i++) {
+            $nb = max($nb, $this->NbLines($widths[$i], $data[$i]));
+        }
+        $h = 6 * $nb;
+        $this->CheckPageBreak($h);
+        for ($i = 0; $i < count($data); $i++) {
+            $w = $widths[$i];
+            $x = $this->GetX(); $y = $this->GetY();
+            $this->Rect($x, $y, $w, $h);
+            $this->MultiCell($w, 6, $data[$i], 0);
+            $this->SetXY($x + $w, $y);
+        }
+        $this->Ln($h);
+    }
+
+    function CheckPageBreak($h) {
+        if ($this->GetY() + $h > $this->PageBreakTrigger) {
+            $this->AddPage($this->CurOrientation);
+        }
+    }
+
+    function NbLines($w, $txt) {
+        $cw = &$this->CurrentFont['cw'];
+        if ($w == 0) $w = $this->w - $this->rMargin - $this->x;
+        $wmax = ($w - 2 * $this->cMargin) * 1000 / $this->FontSize;
+        $s = str_replace("\r", '', $txt);
+        $nb = strlen($s);
+        if ($nb > 0 && $s[$nb - 1] == "\n") $nb--;
+        $sep = -1; $i = 0; $j = 0; $l = 0; $nl = 1;
+        while ($i < $nb) {
+            $c = $s[$i];
+            if ($c == "\n") { $i++; $sep = -1; $j = $i; $l = 0; $nl++; continue; }
+            if ($c == ' ') $sep = $i;
+            $l += $cw[$c];
+            if ($l > $wmax) {
+                if ($sep == -1) { if ($i == $j) $i++; } else $i = $sep + 1;
+                $sep = -1; $j = $i; $l = 0; $nl++;
+            } else $i++;
+        }
+        return $nl;
+    }
+
     function Header()
     {
         if (file_exists(__DIR__ . '/assets/img/Logo.png')) {
@@ -46,7 +99,7 @@ class PDF extends FPDF
         $this->SetTextColor(255);
         $this->SetFont('Arial', 'B', 8);
         $this->Cell(22, 8, utf8_decode('CÓDIGO'),      1, 0, 'C', true);
-        $this->Cell(15, 8, utf8_decode('ÁREA'),        1, 0, 'C', true);
+        $this->Cell(20, 8, utf8_decode('ÁREA'),        1, 0, 'C', true);
         $this->Cell(28, 8, 'MARCA',                    1, 0, 'C', true);
         $this->Cell(28, 8, 'MODELO',                   1, 0, 'C', true);
         $this->Cell(22, 8, 'MATERIAL',                 1, 0, 'C', true);
@@ -126,6 +179,9 @@ $pdf->AliasNbPages();
 $pdf->AddPage();
 $pdf->SetFont('Arial', '', 8);
 
+$widths = [22, 20, 28, 28, 22, 50, 18, 17, 27];
+
+
 if (empty($armazones)) {
     $pdf->Ln(4);
     $pdf->SetFont('Arial', 'I', 10);
@@ -139,15 +195,17 @@ if (empty($armazones)) {
             'en_garantia'       => 'En Garantia',
             default             => ucfirst(str_replace('_', ' ', $a['estado'] ?? '')),
         };
-        $pdf->Cell(22, 6, utf8_decode($a['codigo']   ?? ''), 1, 0, 'L', $fill);
-        $pdf->Cell(15, 6, utf8_decode($a['area']     ?? ''), 1, 0, 'C', $fill);
-        $pdf->Cell(28, 6, utf8_decode($a['nombre_marca'] ?? 'N/A'), 1, 0, 'L', $fill);
-        $pdf->Cell(28, 6, utf8_decode($a['modelo']   ?? ''), 1, 0, 'L', $fill);
-        $pdf->Cell(22, 6, utf8_decode($a['material'] ?? ''), 1, 0, 'L', $fill);
-        $pdf->Cell(50, 6, utf8_decode(mb_strimwidth($a['descripcion'] ?? '', 0, 45, '…')), 1, 0, 'L', $fill);
-        $pdf->Cell(18, 6, $a['costo'] !== null ? '$'.number_format($a['costo'],2) : '—', 1, 0, 'R', $fill);
-        $pdf->Cell(17, 6, (string)($a['cantidad_stock'] ?? 0), 1, 0, 'C', $fill);
-        $pdf->Cell(27, 6, utf8_decode($etiquetaEstado), 1, 1, 'C', $fill);
+        $pdf->Row([
+            utf8_decode($a['codigo']),
+            utf8_decode($a['area'] ?? ''),
+            utf8_decode($a['nombre_marca'] ?? 'N/A'),
+            utf8_decode($a['modelo'] ?? ''),
+            utf8_decode($a['material'] ?? ''),
+            utf8_decode($a['descripcion'] ?? ''),
+            utf8_decode("$".$a['costo'] ?? '0'),
+            utf8_decode($a['cantidad_stock'] ?? ''),
+            utf8_decode($etiquetaEstado),
+        ], $widths);
     }
     $pdf->Ln(2);
     $pdf->SetFont('Arial', 'B', 8);

@@ -1,14 +1,28 @@
 <?php
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+if (!isset($_SESSION['usuario_id'])) {
+    http_response_code(403);
+    exit('Acceso denegado. Inicia sesión primero.');
+}
+
 // ============================================================
 // public/generar_reporte_critico.php
-// Reporte de armazones con stock crítico (menos de 2 unidades).
+// Reporte de armazones con stock crítico (menos de cualquier unidad especificada por el profesor).
 //
-// CORRECCIÓN: parámetros unificados a named params (:b1, :estado)
-// para evitar el error de PDO al mezclar ? con :named.
+// CORRECCIÓN: Intentarle
 // ============================================================
 
 require_once __DIR__ . '/../libs/fpdf/fpdf.php';
 require_once __DIR__ . '/../config/database.php';
+
+$cantidad = trim($_GET['cantidad'] ?? '2');
+
+if ($cantidad.NAN) {
+    $cantidad = 2;
+}
 
 class PDFCritico extends FPDF
 {
@@ -63,7 +77,11 @@ class PDFCritico extends FPDF
         $this->SetFont('Arial', 'B', 14);
         $this->Cell(0, 10, utf8_decode('CLÍNICA DE OPTOMETRÍA - OPTISTOCK'), 0, 1, 'C');
         $this->SetFont('Arial', 'I', 10);
-        $this->Cell(0, 5, utf8_decode('Reporte de Inventario Crítico (Stock < 2)'), 0, 1, 'C');
+        $cantidad = trim($_GET['cantidad'] ?? '2');
+        if ($cantidad.NAN) {
+            $cantidad = 2;
+        }
+        $this->Cell(0, 5, utf8_decode('Reporte de Inventario Crítico (Stock < '. $cantidad .')'), 0, 1, 'C');
         $this->Ln(5);
         $this->SetFillColor(25, 135, 84);
         $this->SetTextColor(255);
@@ -80,13 +98,13 @@ class PDFCritico extends FPDF
         $this->SetY(-15);
         $this->SetFont('Arial', 'I', 8);
         $this->Cell(0, 10,
-            utf8_decode('Generado el ' . date('d/m/Y H:i') . '   —   Página ') . $this->PageNo() . '/{nb}',
+            utf8_decode('Generado el ' . date('d/m/Y H:i') . '   -   Página ') . $this->PageNo() . '/{nb}',
             0, 0, 'C');
     }
 }
 
 // ── Query con named params ────────────────────────────────────
-$where  = 'WHERE a.cantidad_stock < 2';
+$where  = 'WHERE a.cantidad_stock < '.$cantidad;
 $params = [];
 
 if (!empty($_GET['buscar'])) {
@@ -129,7 +147,7 @@ if (empty($armazones)) {
     $pdf->SetFont('Arial', 'I', 10);
     $pdf->Cell(0, 10, utf8_decode('No hay armazones con stock crítico.'), 0, 1, 'C');
 } else {
-    foreach ($armazones as $a) {
+    foreach ($armazones as $a) {        
         $pdf->Row([
             utf8_decode($a['codigo']),
             utf8_decode($a['descripcion'] ?? ''),

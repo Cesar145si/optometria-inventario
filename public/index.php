@@ -20,27 +20,53 @@ $view = $_GET['view'] ?? 'login';
 $vistas_publicas = ['login'];
 
 // ── Mapa vista → permiso requerido ──────────────────────────
-// null = no requiere permiso específico (solo sesión activa)
-// Admin (rol_id = 1) omite esta verificación
+// PERMISOS (12 en total, misma lógica en los 3 módulos):
+//
+// ARMAZONES
+//   'Ver armazones'              → buscar/filtrar, solo lectura
+//   'Generar reporte armazones'  → botón Generar Reporte en inventario
+//   'Agregar armazones'          → formulario de agregar (sin ver tabla)
+//   'Editar armazones'           → buscar/filtrar + botón editar por fila
+//
+// EQUIPOS
+//   'Ver equipos'                → buscar/filtrar, solo lectura
+//   'Generar reporte equipos'    → botón Generar Reporte en equipos
+//   'Agregar equipos'            → botón agregar en equipos
+//   'Editar equipos'             → buscar/filtrar + botones editar/eliminar
+//
+// GARANTÍAS
+//   'Ver garantias'              → buscar/filtrar, solo lectura
+//   'Agregar garantias'          → botón Nuevo Folio
+//   'Editar garantias'           → botones editar/eliminar por fila + panel lateral acciones
+//
+// ADMIN
+//   'Gestionar usuarios'         → panel admin completo
 $permisos_requeridos = [
+    'dashboard'             => null,
+    // Armazones
     'inventario'            => 'Ver armazones',
-    'agregar_armazon'       => 'Editar armazones',
+    'agregar_armazon'       => 'Agregar armazones',
     'editar_armazon'        => 'Editar armazones',
     'eliminar_armazon'      => 'Editar armazones',
-    'Inventario_materiales' => 'Ver inventario',
-    'garantias'             => 'Gestionar garantias',
-    'guardar_garantia'      => 'Gestionar garantias',
-    'eliminar_garantia'     => 'Gestionar garantias',
-    'estado_garantia'       => 'Gestionar garantias',
-    'admin'                 => 'Gestionar usuarios',
-    'guardar_usuario'       => 'Gestionar usuarios',
-    'eliminar_usuario'      => 'Gestionar usuarios',
-    'toggle_usuario'        => 'Gestionar usuarios',
-    'catalogs'              => 'Gestionar usuarios',
+    // Equipos
+    'Inventario_materiales' => 'Ver equipos',
+    // Garantías
+    'garantias'             => 'Ver garantias',
+    'guardar_garantia'      => 'Agregar garantias',
+    'eliminar_garantia'     => 'Editar garantias',
+    'estado_garantia'       => 'Editar garantias',
+    // Admin — bloqueado aquí mismo para no llegar a las vistas
+    // Se usa un permiso especial 'admin_only' que ningún invitado puede tener;
+    // el admin (rol_id=1) omite esta verificación por el bloque $es_admin de abajo.
+    'admin'           => 'admin_only',
+    'guardar_usuario' => 'admin_only',
+    'eliminar_usuario'=> 'admin_only',
+    'toggle_usuario'  => 'admin_only',
+    'catalogs'        => 'admin_only',
     'logout'                => null,
 ];
 
-// ── Logout inline — evita el doble session_start ────────────
+// ── Logout inline ────────────────────────────────────────────
 if ($view === 'logout') {
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {

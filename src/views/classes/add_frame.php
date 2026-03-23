@@ -91,13 +91,12 @@ $marca_id     = intval($_POST['marca']     ?? 0) ?: null;
 $material     = trim($_POST['material']    ?? '');
 $modelo       = trim($_POST['modelo']      ?? '');
 $proveedor_id = intval($_POST['proveedor'] ?? 0) ?: null;
-$garantia     = isset($_POST['garantia']) ? 1 : 0;
 $cantidad     = max(1, intval($_POST['stock'] ?? 1));
 $costo        = ($_POST['costo'] ?? '') !== '' ? floatval($_POST['costo']) : null;
 $estado       = trim($_POST['estado'] ?? 'disponible');
 $usuario_id   = $_SESSION['usuario_id'];
 
-$estados_validos = ['disponible', 'dañado', 'en_garantia', 'baja', 'donado'];
+$estados_validos = ['disponible', 'en_garantia', 'dañado', 'baja', 'donado'];
 if (!in_array($estado, $estados_validos)) $estado = 'disponible';
 
 if ($codigoBase === '' || $area === '' || !$marca_id || $material === '' || $modelo === '') {
@@ -109,17 +108,38 @@ if ($codigoBase === '' || $area === '' || !$marca_id || $material === '' || $mod
 // ── Detectar desde qué sufijo continuar ──────────────────────
 $desde = ($cantidad > 1) ? ultimoSufijoUsado($pdo, $codigoBase) : 0;
 
-// ── Inserción ────────────────────────────────────────────────
+// ── Preparar INSERT de armazón ───────────────────────────────
 $sql = "INSERT INTO armazones
             (codigo, descripcion, area, marca_id, material, modelo,
              proveedor_id, tiene_garantia, cantidad_stock, costo, estado, created_by)
         VALUES
             (:codigo, :descripcion, :area, :marca_id, :material, :modelo,
-             :proveedor_id, :garantia, 1, :costo, :estado, :created_by)";
+             :proveedor_id, :tiene_garantia, 1, :costo, :estado, :created_by)";
 
-$stmt       = $pdo->prepare($sql);
-$errores    = [];
-$insertados = 0;
+$stmt    = $pdo->prepare($sql);
+$errores = [];
+// Guardar IDs insertados para crear folios después
+$ids_insertados = [];
+
+// Crear folio automáticamente si estado = en_garantia
+$stmtFolio = null;
+if ($estado === 'en_garantia') {
+    $anio    = date('Y');
+    $stmtMax = $pdo->prepare("
+        SELECT MAX(CAST(SUBSTRING_INDEX(folio, '-', -1) AS UNSIGNED)) AS max_num
+        FROM folios_garantia WHERE folio LIKE :pref
+    ");
+    $stmtMax->execute(['pref' => "GRT-{$anio}-%"]);
+    $row     = $stmtMax->fetch(PDO::FETCH_ASSOC);
+    $numBase = ($row && $row['max_num']) ? intval($row['max_num']) : 0;
+
+    $stmtFolio = $pdo->prepare("
+        INSERT INTO folios_garantia
+            (folio, tipo, armazon_id, motivo, estado, proveedor_id, fecha_apertura, creado_por)
+        VALUES
+            (:folio, 'armazon', :armazon_id, :motivo, 'abierto', :proveedor_id, CURDATE(), :creado_por)
+    ");
+}
 
 for ($i = 1; $i <= $cantidad; $i++) {
     $codigoFinal = ($cantidad === 1)
@@ -135,18 +155,41 @@ for ($i = 1; $i <= $cantidad; $i++) {
             ':material'     => $material,
             ':modelo'       => $modelo,
             ':proveedor_id' => $proveedor_id,
-            ':garantia'     => $garantia,
+            ':tiene_garantia' => ($estado === 'en_garantia') ? 1 : 0,
             ':costo'        => $costo,
             ':estado'       => $estado,
             ':created_by'   => $usuario_id,
         ]);
-        $insertados++;
+
+        $nuevoId = (int)$pdo->lastInsertId();
+        $ids_insertados[] = ['id' => $nuevoId, 'codigo' => $codigoFinal];
+
+        // Crear folio de garantía inmediatamente después de cada inserción
+        // usando el lastInsertId — así nunca se pierde el ID correcto
+        if ($stmtFolio !== null) {
+            $numBase++;
+            $folio = "GRT-{$anio}-" . str_pad($numBase, 5, '0', STR_PAD_LEFT);
+            try {
+                $stmtFolio->execute([
+                    ':folio'        => $folio,
+                    ':armazon_id'   => $nuevoId,
+                    ':motivo'       => 'Garantía registrada al dar de alta el armazón ' . $codigoFinal,
+                    ':proveedor_id' => $proveedor_id,
+                    ':creado_por'   => $usuario_id,
+                ]);
+            } catch (PDOException $eFolio) {
+                // No bloquea el flujo — el armazón ya fue insertado
+            }
+        }
+
     } catch (PDOException $e) {
         $errores[] = ($e->getCode() === '23000')
-            ? "Código \"$codigoFinal\" ya existe."
-            : "Error en \"$codigoFinal\": " . $e->getMessage();
+            ? "Código '$codigoFinal' ya existe."
+            : "Error en '$codigoFinal': " . $e->getMessage();
     }
 }
+
+$insertados = count($ids_insertados);
 
 // ── Redirección con resultado ─────────────────────────────────
 if ($insertados > 0 && empty($errores)) {
