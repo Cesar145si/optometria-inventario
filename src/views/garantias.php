@@ -285,19 +285,20 @@ endforeach; ?>
             <?php if ($hay_filtro_g || $ver_todos_g): ?>
                 <a href="/optometria-inventario/public/index.php?view=garantias" class="btn btn-outline-secondary btn-sm">Limpiar</a>
             <?php endif; ?>
-        </div>
-        <!-- Ver todos -->
-        <div class="mt-2">
+            <!-- Ver todos -->
+        
             <?php if (!$ver_todos_g && !$hay_filtro_g): ?>
-                <a href="?view=garantias&ver_todos=1" class="btn btn-outline-primary btn-sm">
+                <a href="?view=garantias&ver_todos=1" class="btn btn-outline-secondary flex-shrink-0">
                     <i class="bi bi-list-ul me-1"></i>Ver todos los folios
                 </a>
             <?php elseif ($ver_todos_g): ?>
-                <a href="?view=garantias" class="btn btn-primary btn-sm">
+                <a href="?view=garantias" class="btn btn-success flex-shrink-0">
                     <i class="bi bi-x-lg me-1"></i>Ocultar lista
                 </a>
             <?php endif; ?>
         </div>
+        
+        
     </form>
 
     <!-- TABLA DE FOLIOS -->
@@ -540,9 +541,9 @@ endforeach; ?>
         <!-- Botones de acción -->
         <div class="detail-actions" id="detailActions">
             <?php if ($puede_editar_g): ?>
-            <button class="btn-accion-proveedor btn-full" id="btnEnviarProv" onclick="enviarAProveedor()">📦 Enviar a proveedor</button>
-            <button class="btn-accion-resolver btn-full" id="btnResolver" onclick="marcarResuelto()">✅ Marcar como resuelto</button>
-            <button class="btn-accion-rechazar btn-full" id="btnRechazar" onclick="marcarRechazado()">❌ Marcar como rechazado</button>
+            <button class="btn-accion-proveedor btn-full" id="btnEnviarProv" onclick="enviarAProveedor()"> Enviar a proveedor</button>
+            <button class="btn-accion-resolver btn-full" id="btnResolver" onclick="marcarResuelto()"> Marcar como resuelto</button>
+            <button class="btn-accion-rechazar btn-full" id="btnRechazar" onclick="marcarRechazado()"> Marcar como rechazado</button>
             <?php endif; ?>
         </div>
 
