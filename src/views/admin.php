@@ -21,6 +21,21 @@ if ((int)($_SESSION['rol'] ?? 0) !== 1) {
 
 require_once __DIR__ . '/../../config/database.php';
 
+include __DIR__ . '/../../src/views/save.php';
+
+$lastBackupDate = new DateTime($lastBackup);
+$today = new DateTime();
+
+$diff = $today->diff($lastBackupDate);
+$text = "";
+if ($diff->days == 1) {
+    $text = "Hace 1 día";
+} elseif ($diff->days == 0) {
+    $text = "Hoy";
+} else {
+    $text = "Hace " . $diff->days . " días";
+}
+
 $stmtPermisos = $pdo->query('SELECT id, descripcion FROM permisos ORDER BY id');
 $permisosDisponibles = $stmtPermisos->fetchAll();
 
@@ -76,9 +91,8 @@ $usuarios = $stmtUsuarios->fetchAll();
             <p class="page-subtitle">Crea, activa/desactiva y elimina usuarios del sistema</p>
         </div>
         <div class="d-flex gap-2 align-items-center">
+            <span class="badge bg-secondary small">Ultimo guardado: <?php echo($text) ?></span>
             <a href="/optometria-inventario/src/views/autosave.php?return=1" class="btn btn-outline-danger btn-sm">Respaldos</a>
-        </div>
-        <div class="d-flex gap-2 align-items-center">
             <a href="/optometria-inventario/public/index.php?view=catalogs"
                class="btn btn-outline-success btn-sm">
                 <i class="bi bi-tags"></i> Proveedores y Marcas
