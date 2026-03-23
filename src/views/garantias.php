@@ -541,9 +541,9 @@ endforeach; ?>
         <!-- Botones de acción -->
         <div class="detail-actions" id="detailActions">
             <?php if ($puede_editar_g): ?>
-            <button class="btn-accion-proveedor btn-full" id="btnEnviarProv" onclick="enviarAProveedor()">📦 Enviar a proveedor</button>
-            <button class="btn-accion-resolver btn-full" id="btnResolver" onclick="marcarResuelto()">✅ Marcar como resuelto</button>
-            <button class="btn-accion-rechazar btn-full" id="btnRechazar" onclick="marcarRechazado()">❌ Marcar como rechazado</button>
+            <button class="btn-accion-proveedor btn-full" id="btnEnviarProv" onclick="enviarAProveedor()"> Enviar a proveedor</button>
+            <button class="btn-accion-resolver btn-full" id="btnResolver" onclick="marcarResuelto()"> Marcar como resuelto</button>
+            <button class="btn-accion-rechazar btn-full" id="btnRechazar" onclick="marcarRechazado()"> Marcar como rechazado</button>
             <?php endif; ?>
         </div>
 
