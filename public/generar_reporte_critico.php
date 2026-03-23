@@ -1,4 +1,13 @@
 <?php
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+if (!isset($_SESSION['usuario_id'])) {
+    http_response_code(403);
+    exit('Acceso denegado. Inicia sesión primero.');
+}
+
 // ============================================================
 // public/generar_reporte_critico.php
 // Reporte de armazones con stock crítico (menos de cualquier unidad especificada por el profesor).

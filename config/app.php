@@ -11,7 +11,7 @@
 define('APP_NAME',    'OptiStock — Inventario Optometría');
 define('BASE_URL',    'http://localhost/optometria-inventario');
 define('TIMEZONE',    'America/Monterrey');
-define('ENVIRONMENT', 'development'); // Cambiar a 'production' al subir al servidor
+define('ENVIRONMENT', 'production'); // Cambiar a 'production' al subir al servidor
 
 date_default_timezone_set(TIMEZONE);
 
