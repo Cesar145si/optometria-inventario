@@ -72,7 +72,7 @@ $usuarios = $stmtUsuarios->fetchAll();
 
     <div class="page-title-row">
         <div>
-            <h2 class="page-title">Gestión de Usuarios</h2>
+            <h2 class="page-title"><i class="bi bi-person-circle me-2"></i>Gestión de Usuarios</h2>
             <p class="page-subtitle">Crea, activa/desactiva y elimina usuarios del sistema</p>
         </div>
         <div class="d-flex gap-2 align-items-center">
