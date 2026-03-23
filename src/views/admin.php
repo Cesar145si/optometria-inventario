@@ -92,7 +92,7 @@ $usuarios = $stmtUsuarios->fetchAll();
         </div>
         <div class="d-flex gap-2 align-items-center">
             <span class="badge bg-secondary small">Ultimo guardado: <?php echo($text) ?></span>
-            <a href="/optometria-inventario/src/views/autosave.php?return=1" class="btn btn-outline-danger btn-sm">Respaldos</a>
+            <a href="/optometria-inventario/src/views/autosave.php?return=1" class="btn btn-outline-danger btn-sm"><i class="bi bi-floppy"></i> Respaldos</a>
             <a href="/optometria-inventario/public/index.php?view=catalogs"
                class="btn btn-outline-success btn-sm">
                 <i class="bi bi-tags"></i> Proveedores y Marcas
