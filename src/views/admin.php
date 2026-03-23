@@ -76,6 +76,9 @@ $usuarios = $stmtUsuarios->fetchAll();
             <p class="page-subtitle">Crea, activa/desactiva y elimina usuarios del sistema</p>
         </div>
         <div class="d-flex gap-2 align-items-center">
+            <a href="/optometria-inventario/src/views/autosave.php?return=1" class="btn btn-outline-danger btn-sm">Respaldos</a>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
             <a href="/optometria-inventario/public/index.php?view=catalogs"
                class="btn btn-outline-success btn-sm">
                 <i class="bi bi-tags"></i> Proveedores y Marcas
