@@ -7,6 +7,20 @@ if (isset($_SESSION['rol']) && (int)$_SESSION['rol'] === 1) {
     header('Location: /optometria-inventario/public/index.php?view=inventario');
     exit;
 }
+
+include __DIR__ . '/../../src/views/save.php';
+
+$lastBackupDate = new DateTime($lastBackup);
+$today = new DateTime();
+
+$diff = $today->diff($lastBackupDate);
+
+if ($diff->days >= 7) {
+    header('Location: /optometria-inventario/src/views/autosave.php');
+    exit;
+}
+
+
 $p    = $_SESSION['permisos'] ?? [];
 $nom  = $_SESSION['nombre_completo'] ?? 'Usuario';
 // Herencia

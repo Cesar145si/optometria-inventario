@@ -19,6 +19,18 @@ if (!isset($_SESSION['usuario_id'])) {
 
 require_once __DIR__ . '/../../config/database.php';
 
+include __DIR__ . '/../../src/views/save.php';
+
+$lastBackupDate = new DateTime($lastBackup);
+$today = new DateTime();
+
+$diff = $today->diff($lastBackupDate);
+
+if ($diff->days >= 7) {
+    header('Location: /optometria-inventario/src/views/autosave.php');
+    exit;
+}
+
 // ── Permisos granulares ──────────────────────────────────────
 $es_admin      = isset($_SESSION['rol']) && (int)$_SESSION['rol'] === 1;
 $p             = $_SESSION['permisos'] ?? [];
