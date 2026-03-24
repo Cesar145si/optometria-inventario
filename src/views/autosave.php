@@ -1,5 +1,7 @@
 <?php
 
+echo("Creando respaldo de datos.\nEsto podría durar un momento.");
+
 require_once __DIR__ . '/../../config/database.php';
 
 $tables = $pdo->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
