@@ -3,7 +3,7 @@
 // Contraseña de emergencia: solo se muestra en el panel izquierdo al pasar el cursor.
 // Solo recupera el hash si está en desarrollo — en producción esto siempre queda vacío.
 // Contraseña de emergencia — siempre visible al pasar cursor en el login
-$admin_pass_hint = '12345678';
+$admin_pass_hint = 'Optometría en la UAL, generación 26, con símbolo';
 
 $error = '';
 
@@ -101,23 +101,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <!-- Contraseña de emergencia: invisible hasta pasar el cursor -->
                     <div class="text-center mb-1" style="height:22px;">
                         <span id="adminPassHint"
-                              title="Contraseña de administrador"
-                              style="
-                                font-size:.78rem;
-                                letter-spacing:.5px;
-                                cursor:default;
-                                user-select:none;
-                                padding:3px 10px;
-                                border-radius:6px;
-                                transition:color .25s, background .25s;
-                                color:transparent;
-                                background:transparent;
-                                display:inline-block;
-                              "
-                              onmouseenter="this.style.color='#333';this.style.background='#f0f0f0'"
-                              onmouseleave="this.style.color='transparent';this.style.background='transparent'">
-                            🔑 <?= htmlspecialchars($admin_pass_hint) ?>
-                        </span>
+                        style="
+                            font-size:.78rem;
+                            letter-spacing:.5px;
+                            cursor:default;
+                            user-select:none;
+                            padding:3px 10px;
+                            border-radius:6px;
+                            transition:color .4s, background .4s;
+                            color:transparent;
+                            background:transparent;
+                            display:inline-block;
+                        "
+                        onmouseenter="startHint()"
+                        onmouseleave="cancelHint()">
+                        <?= htmlspecialchars($admin_pass_hint) ?>
+                    </span>
                     </div>
                     <?php endif; ?>
                     <div class="text-center mb-3">
@@ -194,6 +193,23 @@ function togglePass() {
         ojoAbierto.style.display = "block";
         ojoCerrado.style.display = "none";
     }
+}
+
+let hintTimer = null;
+
+function startHint() {
+    hintTimer = setTimeout(() => {
+        const el = document.getElementById('adminPassHint');
+        el.style.color = '#333';
+        el.style.background = '#f0f0f0';
+    }, 3000); // 3 segundos
+}
+
+function cancelHint() {
+    clearTimeout(hintTimer);
+    const el = document.getElementById('adminPassHint');
+    el.style.color = 'transparent';
+    el.style.background = 'transparent';
 }
 </script>
 </body>
