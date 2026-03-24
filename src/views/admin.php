@@ -91,6 +91,15 @@ $usuarios = $stmtUsuarios->fetchAll();
             <p class="page-subtitle">Crea, activa/desactiva y elimina usuarios del sistema</p>
         </div>
         <div class="d-flex gap-2 align-items-center">
+            <?php if (isset($_GET['saved']) && $_GET['saved'] == '1'): ?>
+            <div id="alert-respaldo" 
+                style="position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 9999; min-width: 420px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; align-items: center;"
+                class="alert alert-success alert-dismissible fade show py-2 px-3" 
+                role="alert">
+                <i class="bi bi-check-circle-fill me-1"></i> ¡Respaldo realizado exitosamente!
+                <button type="button" class="btn-close btn-sm ms-auto" data-bs-dismiss="alert" style="position: relative; top: auto; right: auto;"></button>
+            </div>
+            <?php endif; ?>            
             <span class="badge bg-secondary small">Ultimo guardado: <?php echo($text) ?></span>
             <a href="/optometria-inventario/src/views/autosave.php?return=1" class="btn btn-outline-danger btn-sm"><i class="bi bi-floppy"></i> Respaldos</a>
             <a href="/optometria-inventario/public/index.php?view=catalogs"
@@ -494,6 +503,12 @@ function showToast(msg) {
     t.textContent = msg; t.classList.add('show');
     setTimeout(() => t.classList.remove('show'), 3500);
 }
+</script>
+<script>
+  setTimeout(() => {
+    const a = document.getElementById('alert-respaldo');
+    if (a) bootstrap.Alert.getOrCreateInstance(a).close();
+  }, 4000);
 </script>
 </body>
 </html>

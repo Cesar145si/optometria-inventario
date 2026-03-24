@@ -55,7 +55,7 @@ file_put_contents($lastBackupFile, $phpContent);
 
 echo "SVG backup created successfully: $filename";
 if ($returnToAdmin) {
-    header('Location: /optometria-inventario/public/index.php?view=admin');
+    header('Location: /optometria-inventario/public/index.php?view=admin&saved=1');
 } else {
     header('Location: /optometria-inventario/public/index.php?view=dashboard');
 }
