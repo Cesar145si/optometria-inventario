@@ -270,7 +270,11 @@ function urlPagina($pagina) {
             <!-- Reporte PDF — solo si tiene permiso -->
             <?php if ($puede_reporte): ?>
             <div class="dropdown flex-shrink-0">
+                <?php if ($hay_filtro && !$ver_todos): ?>
                 <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown"><i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte</button>
+                <?php else: ?>
+                <button disabled class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown"><i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte</button>
+                <?php endif; ?>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Normal</a></li>
                     <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_general.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Resumen General</a></li>
