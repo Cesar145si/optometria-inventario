@@ -14,11 +14,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password = $_POST['password'] ?? '';
 
     if (!empty($username) && !empty($password)) {
-        $stmt = $pdo->prepare("SELECT id, password_hash, nombre, apellido_paterno, apellido_materno, rol_id AS rol FROM usuarios WHERE username = :user AND activo = 1");
+        $stmt = $pdo->prepare("SELECT id, password_hash, nombre, apellido_paterno, apellido_materno, username, rol_id AS rol FROM usuarios WHERE username = :user AND activo = 1");
         $stmt->execute(['user' => $username]);
         $usuario = $stmt->fetch();
 
-        if ($usuario && password_verify($password, $usuario['password_hash'])) {
+        if ($usuario && password_verify($password, $usuario['password_hash']) && $usuario['username'] === $username) {
             $_SESSION['usuario_id']        = $usuario['id'];
             $_SESSION['nombre_completo']   = trim($usuario['nombre'] . ' ' . $usuario['apellido_paterno'] . ' ' . $usuario['apellido_materno']);
             $_SESSION['rol']              = $usuario['rol'];
