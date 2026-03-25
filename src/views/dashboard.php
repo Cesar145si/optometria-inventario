@@ -9,13 +9,14 @@ if (isset($_SESSION['rol']) && (int)$_SESSION['rol'] === 1) {
 }
 
 include __DIR__ . '/../../src/views/save.php';
+include __DIR__ . '/../../src/views/settings.php';
 
 $lastBackupDate = new DateTime($lastBackup);
 $today = new DateTime();
 
 $diff = $today->diff($lastBackupDate);
 
-if ($diff->days >= 7) {
+if ($diff->days >= $autosaveInterval) {
     header('Location: /optometria-inventario/src/views/autosave.php');
     exit;
 }

@@ -1,0 +1,3 @@
+<?php
+$autosaveInterval = '7';
+?>

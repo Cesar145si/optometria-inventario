@@ -53,6 +53,7 @@ $ok    = isset($_GET['ok']);
             <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario de Equipos</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=garantias">Garantías</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=admin">Usuarios</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=ajustes">Configuración</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=logout">Salir</a></li>
         </ul>
     </nav>

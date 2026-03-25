@@ -20,13 +20,14 @@ if (!isset($_SESSION['usuario_id'])) {
 require_once __DIR__ . '/../../config/database.php';
 
 include __DIR__ . '/../../src/views/save.php';
+include __DIR__ . '/../../src/views/settings.php';
 
 $lastBackupDate = new DateTime($lastBackup);
 $today = new DateTime();
 
 $diff = $today->diff($lastBackupDate);
 
-if ($diff->days >= 7) {
+if ($diff->days >= $autosaveInterval) {
     header('Location: /optometria-inventario/src/views/autosave.php');
     exit;
 }
@@ -186,6 +187,7 @@ function urlPagina($pagina) {
             <li><a href="/optometria-inventario/public/index.php?view=Inventario_materiales">Inventario de Equipos</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=garantias">Garantías</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=admin">Usuarios</a></li>
+            <li><a href="/optometria-inventario/public/index.php?view=ajustes">Configuración</a></li>
             <li><a href="/optometria-inventario/public/index.php?view=logout">Salir</a></li>
         </ul>
     </nav>

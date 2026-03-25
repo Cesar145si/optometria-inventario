@@ -59,6 +59,7 @@ $permisos_requeridos = [
     // Se usa un permiso especial 'admin_only' que ningún invitado puede tener;
     // el admin (rol_id=1) omite esta verificación por el bloque $es_admin de abajo.
     'admin'           => 'admin_only',
+    'ajustes'         => 'admin_only',
     'guardar_usuario' => 'admin_only',
     'eliminar_usuario'=> 'admin_only',
     'toggle_usuario'  => 'admin_only',
