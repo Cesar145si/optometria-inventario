@@ -276,7 +276,7 @@ function urlPagina($pagina) {
                 <button disabled class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown"><i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte</button>
                 <?php endif; ?>
                 <ul class="dropdown-menu dropdown-menu-end">
-                    <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Normal</a></li>
+                    <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Armazones Filtrados</a></li>
                     <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_general.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Resumen General</a></li>
                     <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_proveedor.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Por Proveedor</a></li>
                     <li><a target="_blank" class="dropdown-item fw-semibold" href="/optometria-inventario/public/generar_reporte_marca.php?buscar=<?= urlencode($_GET['buscar'] ?? '') ?>&estado=<?= urlencode($_GET['estado'] ?? '') ?>">Por Marca</a></li>
