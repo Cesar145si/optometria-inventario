@@ -248,7 +248,7 @@ INSERT INTO permisos (id, descripcion) VALUES
 (12, 'reservado_sistema');
 
 -- Usuario administrador
--- Contraseña: 12345678
+-- Contraseña: Opto@UAL_26
 INSERT INTO usuarios (
     id, username, password_hash,
     nombre, apellido_paterno, apellido_materno,
@@ -256,7 +256,7 @@ INSERT INTO usuarios (
 ) VALUES (
     1,
     'admin',
-    '$2y$10$ATcsVQzxM2Br7pSSp5etXOgxc8geqKjbT65Jbx/46hKCk58FsDCCi',
+    '$2y$10$CJTr33RVRfkwtJwsLCNG9uNklUs1ezE9hsVHlQop8UahHfygU5JZK',
     'Administrador', 'Sistema', '',
     1, 1, NULL
 );
