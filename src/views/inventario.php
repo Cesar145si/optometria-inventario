@@ -267,10 +267,10 @@ function urlPagina($pagina) {
                 </ul>
             </div>
 
-            <!-- Reporte PDF — solo si tiene permiso -->
-            <?php if ($puede_reporte): ?>
+            <!-- Reporte PDF — solo si tiene permiso y NO está en modo ver_todos -->
+            <?php if ($puede_reporte && !$ver_todos): ?>
             <div class="dropdown flex-shrink-0">
-                <?php if ($hay_filtro && !$ver_todos): ?>
+                <?php if ($hay_filtro): ?>
                 <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown"><i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte</button>
                 <?php else: ?>
                 <button disabled class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown"><i class="bi bi-file-earmark-bar-graph"></i> Generar Reporte</button>
